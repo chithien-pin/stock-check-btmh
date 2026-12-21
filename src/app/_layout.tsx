@@ -1,18 +1,93 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo } from 'react';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { DialogHost } from '@/components/DialogHost';
+import { SyncProvider } from '@/components/SyncProvider';
+import { ToastProvider } from '@/components/Toast';
+import { EmptyState } from '@/components/ui';
+import { useAppReady } from '@/hooks/useAppReady';
+import { useColors, useIsDark } from '@/hooks/useColors';
+import { useAuthStore } from '@/store/authStore';
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+function RootNavigator() {
+  const colors = useColors();
+  const isDark = useIsDark();
+  const user = useAuthStore((s) => s.currentUser);
+
+  const navTheme = useMemo(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        background: colors.background,
+        card: colors.card,
+        text: colors.text,
+        border: colors.border,
+        primary: colors.primary,
+      },
+    };
+  }, [colors, isDark]);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <ThemeProvider value={navTheme}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.card },
+          headerTintColor: colors.text,
+          headerTitleStyle: { fontWeight: '700' },
+          contentStyle: { backgroundColor: colors.background },
+          headerBackTitle: 'Quay lại',
+        }}>
+        <Stack.Protected guard={Boolean(user)}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="lookup" options={{ title: 'Tra cứu sản phẩm', gestureEnabled: false }} />
+          <Stack.Screen name="product-form" options={{ title: 'Sản phẩm' }} />
+          <Stack.Screen name="count" options={{ title: 'Cân và chụp ảnh' }} />
+          <Stack.Screen
+            name="capture"
+            options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
+          />
+          <Stack.Screen name="record/[id]" options={{ title: 'Bản ghi kiểm kê' }} />
+          <Stack.Screen name="session-form" options={{ title: 'Đợt kiểm kê', presentation: 'modal' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!user}>
+          <Stack.Screen name="login" options={{ headerShown: false }} />
+        </Stack.Protected>
+      </Stack>
     </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  const { ready, error } = useAppReady();
+
+  useEffect(() => {
+    if (ready || error) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready, error]);
+
+  if (error) {
+    return (
+      <EmptyState
+        icon="alert-circle-outline"
+        title="Không khởi tạo được dữ liệu"
+        message={`${error}. Hãy tắt hẳn app và mở lại.`}
+      />
+    );
+  }
+  if (!ready) return null;
+
+  return (
+    <ToastProvider>
+      <SyncProvider>
+        <RootNavigator />
+        <DialogHost />
+      </SyncProvider>
+    </ToastProvider>
   );
 }
