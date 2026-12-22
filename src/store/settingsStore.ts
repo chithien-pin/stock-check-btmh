@@ -6,8 +6,6 @@ import { DEFAULT_IMAGE_PRESET, DEFAULTS, type ImageQualityPreset } from '@/confi
 import { ENV } from '@/config/env';
 import type { WeightUnit } from '@/config/units';
 
-export type ThemeMode = 'system' | 'light' | 'dark';
-
 interface SettingsState {
   inspectorName: string;
   defaultUnit: WeightUnit;
@@ -17,7 +15,6 @@ interface SettingsState {
   /** Tự đọc trọng lượng từ ảnh ngay sau khi chụp. */
   autoOcr: boolean;
   imagePreset: ImageQualityPreset['key'];
-  themeMode: ThemeMode;
 
   setInspectorName: (name: string) => void;
   setDefaultUnit: (unit: WeightUnit) => void;
@@ -25,7 +22,6 @@ interface SettingsState {
   setEnabledUnits: (units: WeightUnit[]) => void;
   setAutoOcr: (enabled: boolean) => void;
   setImagePreset: (preset: ImageQualityPreset['key']) => void;
-  setThemeMode: (mode: ThemeMode) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -37,7 +33,6 @@ export const useSettingsStore = create<SettingsState>()(
       enabledUnits: DEFAULTS.enabledUnits,
       autoOcr: true,
       imagePreset: DEFAULT_IMAGE_PRESET,
-      themeMode: 'system',
 
       setInspectorName: (name) => set({ inspectorName: name.trim() }),
       setDefaultUnit: (unit) => set({ defaultUnit: unit }),
@@ -49,7 +44,6 @@ export const useSettingsStore = create<SettingsState>()(
       },
       setAutoOcr: (enabled) => set({ autoOcr: enabled }),
       setImagePreset: (preset) => set({ imagePreset: preset }),
-      setThemeMode: (mode) => set({ themeMode: mode }),
     }),
     {
       name: 'settings-v1',
@@ -61,7 +55,6 @@ export const useSettingsStore = create<SettingsState>()(
         enabledUnits: state.enabledUnits,
         autoOcr: state.autoOcr,
         imagePreset: state.imagePreset,
-        themeMode: state.themeMode,
       }),
     },
   ),

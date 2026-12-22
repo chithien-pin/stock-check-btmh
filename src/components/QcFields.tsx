@@ -60,5 +60,5 @@ export function QcFields({ control, values }: Props) {
 const styles = StyleSheet.create({
   wrap: { gap: SPACING.md },
   row: { gap: SPACING.sm },
-  label: { fontWeight: '700' },
+  label: { fontWeight: '600', fontSize: 17 },
 });

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CameraPermissionGate } from '@/components/CameraPermissionGate';
 import { AppText, Button, IconButton } from '@/components/ui';
-import { RADIUS, SPACING } from '@/config/theme';
+import { SPACING } from '@/config/theme';
 import { compressAndStoreImage, deleteImageFile } from '@/services/imageService';
 import { useDraftStore } from '@/store/draftStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.55)',
     paddingHorizontal: SPACING.md,
     paddingVertical: 6,
-    borderRadius: RADIUS.sm,
+    borderRadius: 20,
     overflow: 'hidden',
     textAlign: 'center',
   },

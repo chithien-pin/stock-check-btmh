@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { AppText, Banner, Button, Card, Field, Screen } from '@/components/ui';
-import { SPACING } from '@/config/theme';
-import { useColors } from '@/hooks/useColors';
+import { AppText, Banner, Button, Field, LargeTitle, ListGroup, ListRow, Screen } from '@/components/ui';
 import { sheetsApi } from '@/services/api';
 import { hashPin } from '@/services/auth';
 import { useAuthStore } from '@/store/authStore';
@@ -11,7 +9,6 @@ import { getApiConfig, useSettingsStore } from '@/store/settingsStore';
 import { userMessage } from '@/utils/errors';
 
 export default function LoginScreen() {
-  const colors = useColors();
   const employees = useAuthStore((s) => s.employees);
   const salt = useAuthStore((s) => s.salt);
   const setEmployees = useAuthStore((s) => s.setEmployees);
@@ -90,60 +87,26 @@ export default function LoginScreen() {
   return (
     <Screen
       edges={['top', 'left', 'right', 'bottom']}
-      footer={<Button title="Đăng nhập" icon="log-in-outline" loading={busy} onPress={submit} />}>
-      <View style={styles.header}>
-        <AppText variant="title">Kiểm kê hàng hóa</AppText>
-        <AppText muted>Bảo Tín Mạnh Hải · Vàng bạc đá quý</AppText>
-      </View>
+      footer={<Button title="Đăng nhập" loading={busy} onPress={submit} />}>
+      <LargeTitle subtitle="Bảo Tín Mạnh Hải · Vàng bạc đá quý">Kiểm kê hàng hóa</LargeTitle>
 
       {hasEmployees ? (
-        <Card>
-          <AppText variant="heading">Chọn nhân viên</AppText>
-          <View style={styles.names}>
-            {employees.map((employee) => {
-              const active = employee.ten === selected;
-              return (
-                <Pressable
-                  key={employee.ten}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => {
-                    setSelected(employee.ten);
-                    setPin('');
-                    setError(null);
-                  }}
-                  style={[
-                    styles.name,
-                    {
-                      backgroundColor: active ? colors.primary : colors.cardAlt,
-                      borderColor: active ? colors.primary : colors.border,
-                    },
-                  ]}>
-                  <AppText style={{ color: active ? colors.onPrimary : colors.text, fontWeight: '700' }}>
-                    {employee.ten}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
-          {employees.find((e) => e.ten === selected)?.pin_hash ? (
-            <Field
-              label="PIN"
-              value={pin}
-              onChangeText={setPin}
-              keyboardType="number-pad"
-              secureTextEntry
-              maxLength={8}
-              onSubmitEditing={submit}
-              error={error ?? undefined}
+        <ListGroup header="Chọn nhân viên">
+          {employees.map((employee) => (
+            <ListRow
+              key={employee.ten}
+              title={employee.ten}
+              selected={employee.ten === selected}
+              onPress={() => {
+                setSelected(employee.ten);
+                setPin('');
+                setError(null);
+              }}
             />
-          ) : error ? (
-            <AppText tone="danger">{error}</AppText>
-          ) : null}
-        </Card>
+          ))}
+        </ListGroup>
       ) : (
-        <Card>
-          <AppText variant="heading">Tên người kiểm kê</AppText>
+        <View style={styles.block}>
           <Banner tone="info" icon="information-circle-outline">
             Chưa có danh sách nhân viên (tab NhanVien trong Sheet). Nhập tên để tiếp tục, không cần PIN.
           </Banner>
@@ -155,16 +118,32 @@ export default function LoginScreen() {
             onSubmitEditing={submit}
             error={error ?? undefined}
           />
-        </Card>
+        </View>
       )}
 
-      {listError ? <Banner tone="warning" icon="cloud-offline-outline">{`${listError} Đang dùng danh sách đã lưu trên máy (nếu có).`}</Banner> : null}
+      {hasEmployees && employees.find((e) => e.ten === selected)?.pin_hash ? (
+        <Field
+          label="PIN"
+          value={pin}
+          onChangeText={setPin}
+          keyboardType="number-pad"
+          secureTextEntry
+          maxLength={8}
+          onSubmitEditing={submit}
+          error={error ?? undefined}
+        />
+      ) : hasEmployees && error ? (
+        <AppText tone="danger">{error}</AppText>
+      ) : null}
+
+      {listError ? (
+        <Banner tone="warning" icon="cloud-offline-outline">{`${listError} Đang dùng danh sách đã lưu trên máy (nếu có).`}</Banner>
+      ) : null}
 
       <Button
         title={loadingList ? 'Đang tải danh sách...' : 'Làm mới danh sách nhân viên'}
         variant="secondary"
         compact
-        icon="refresh-outline"
         loading={loadingList}
         onPress={refreshEmployees}
       />
@@ -173,14 +152,5 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: SPACING.xs, marginBottom: SPACING.sm, marginTop: SPACING.xl },
-  names: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
-  name: {
-    minHeight: 52,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: SPACING.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  block: { gap: 12 },
 });

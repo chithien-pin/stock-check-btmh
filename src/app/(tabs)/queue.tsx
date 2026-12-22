@@ -144,7 +144,7 @@ export default function QueueScreen() {
       renderItem={({ item }) => (
         <Card style={styles.item}>
           <View style={styles.itemHead}>
-            <AppText variant="heading" style={styles.flex}>
+            <AppText style={[styles.flex, styles.itemTitle]}>
               {KIND_LABEL[item.kind]}
             </AppText>
             <Badge tone={item.status === 'failed' ? 'danger' : item.status === 'syncing' ? 'info' : 'warning'}>
@@ -182,4 +182,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   item: { gap: SPACING.sm },
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  itemTitle: { fontWeight: '600', fontSize: 17 },
 });

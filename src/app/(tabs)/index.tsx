@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraPermissionGate } from '@/components/CameraPermissionGate';
 import { AppText, Button, Field, IconButton } from '@/components/ui';
 import { BARCODE_TYPES, SCAN } from '@/config/appConfig';
-import { RADIUS, SPACING } from '@/config/theme';
+import { SPACING } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
 import { selectCurrentSession, useSessionStore } from '@/store/sessionStore';
 import { useSyncStore } from '@/store/syncStore';
@@ -118,6 +118,7 @@ export default function ScanScreen() {
           <View style={[styles.top, { paddingTop: insets.top + SPACING.sm }]}>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={`Đợt kiểm kê ${session?.ten ?? ''}`}
               onPress={() => router.push('/session-form')}
               style={styles.sessionChip}>
               <Ionicons name="folder-open-outline" size={18} color="#FFFFFF" />
@@ -130,7 +131,7 @@ export default function ScanScreen() {
                 </AppText>
               </View>
               {pending + failed > 0 ? (
-                <View style={[styles.pill, { backgroundColor: failed > 0 ? colors.danger : colors.primary }]}>
+                <View style={[styles.pill, { backgroundColor: failed > 0 ? colors.dangerFill : colors.primaryFill }]}>
                   <AppText style={styles.pillText}>{pending + failed} chờ gửi</AppText>
                 </View>
               ) : null}
@@ -220,23 +221,26 @@ const styles = StyleSheet.create({
   hint: {
     color: '#FFFFFF',
     marginTop: SPACING.lg,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
-    borderRadius: RADIUS.sm,
+    backgroundColor: 'rgba(28,28,30,0.72)',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
     overflow: 'hidden',
+    fontSize: 15,
+    fontWeight: '500',
   },
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: SPACING.lg },
   sessionChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    borderRadius: RADIUS.md,
+    backgroundColor: 'rgba(28,28,30,0.72)',
+    borderRadius: 14,
+    minHeight: 44,
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
+    paddingVertical: 10,
   },
-  sessionTitle: { color: '#FFFFFF', fontWeight: '700' },
+  sessionTitle: { color: '#FFFFFF', fontWeight: '600', fontSize: 17 },
   sessionSub: { color: '#D8D4CA', fontSize: 13 },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   pillText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
@@ -245,6 +249,6 @@ const styles = StyleSheet.create({
   manualButton: { flex: 1 },
   manualFallback: { padding: SPACING.lg },
   modalBackdrop: { flex: 1, justifyContent: 'center', padding: SPACING.lg },
-  modalCard: { borderRadius: RADIUS.lg, padding: SPACING.lg, gap: SPACING.md },
+  modalCard: { borderRadius: 14, padding: SPACING.lg, gap: SPACING.md },
   modalActions: { flexDirection: 'row', gap: SPACING.md },
 });

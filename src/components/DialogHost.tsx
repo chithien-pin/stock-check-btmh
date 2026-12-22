@@ -1,7 +1,6 @@
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/ui';
-import { RADIUS, SPACING } from '@/config/theme';
+import { FONT, SPACING } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
 import { useDialogStore, type DialogButton } from '@/utils/dialog';
 
@@ -26,7 +25,6 @@ export function DialogHost() {
     else current.onDismiss?.();
   };
 
-  // Nút "cancel" luôn nằm cuối, giống thói quen trên điện thoại.
   const ordered = [
     ...current.buttons.filter((b) => b.style !== 'cancel'),
     ...current.buttons.filter((b) => b.style === 'cancel'),
@@ -34,26 +32,42 @@ export function DialogHost() {
 
   return (
     <Modal transparent visible animationType="fade" onRequestClose={dismiss}>
-      <Pressable style={styles.backdrop} onPress={dismiss} accessibilityLabel="Đóng hộp thoại">
+      <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={dismiss} accessibilityLabel="Đóng hộp thoại">
         <Pressable
-          style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+          style={[styles.card, { backgroundColor: colors.card }]}
           onPress={() => undefined}
           accessibilityRole="alert">
-          <Text style={[styles.title, { color: colors.text }]}>{current.title}</Text>
-          {current.message ? (
-            <ScrollView style={styles.messageBox}>
-              <Text style={[styles.message, { color: colors.text }]}>{current.message}</Text>
-            </ScrollView>
-          ) : null}
-          <View style={styles.buttons}>
-            {ordered.map((b, i) => (
-              <Button
-                key={`${current.id}-${i}`}
-                title={b.text}
-                variant={b.style === 'cancel' ? 'secondary' : b.style === 'destructive' ? 'danger' : 'primary'}
-                onPress={() => press(b)}
-              />
-            ))}
+          <View style={styles.copy}>
+            <Text style={[styles.title, { color: colors.text, fontFamily: FONT }]}>{current.title}</Text>
+            {current.message ? (
+              <ScrollView style={styles.messageBox}>
+                <Text style={[styles.message, { color: colors.textMuted, fontFamily: FONT }]}>{current.message}</Text>
+              </ScrollView>
+            ) : null}
+          </View>
+          <View>
+            {ordered.map((b, i) => {
+              const color = b.style === 'destructive' ? colors.danger : colors.primary;
+              return (
+                <Pressable
+                  key={`${current.id}-${i}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={b.text}
+                  onPress={() => press(b)}
+                  style={({ pressed }) => [
+                    styles.action,
+                    { borderTopColor: colors.separator, backgroundColor: pressed ? colors.fill : 'transparent' },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.actionText,
+                      { color, fontFamily: FONT, fontWeight: b.style === 'cancel' ? '600' : '400' },
+                    ]}>
+                    {b.text}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </Pressable>
       </Pressable>
@@ -64,21 +78,26 @@ export function DialogHost() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: SPACING.lg,
+    padding: SPACING.xl,
   },
   card: {
     width: '100%',
-    maxWidth: 420,
-    borderRadius: RADIUS.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: SPACING.lg,
-    gap: SPACING.md,
+    maxWidth: 270,
+    borderRadius: 14,
+    overflow: 'hidden',
   },
-  title: { fontSize: 18, fontWeight: '700' },
-  messageBox: { maxHeight: 320 },
-  message: { fontSize: 16, lineHeight: 22 },
-  buttons: { gap: SPACING.sm },
+  copy: { paddingHorizontal: SPACING.lg, paddingTop: 20, paddingBottom: SPACING.lg, gap: 6 },
+  title: { fontSize: 17, fontWeight: '600', textAlign: 'center' },
+  messageBox: { maxHeight: 240 },
+  message: { fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  action: {
+    minHeight: 44,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.md,
+  },
+  actionText: { fontSize: 17 },
 });

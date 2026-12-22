@@ -193,7 +193,7 @@ export default function HistoryScreen() {
           onPress={() => router.push({ pathname: '/record/[id]', params: { id: item.id } })}
           style={({ pressed }) => [
             styles.row,
-            { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+            { backgroundColor: pressed ? colors.fill : colors.card },
           ]}>
           {imageExists(item.anh_local) ? (
             <Image source={{ uri: item.anh_local ?? undefined }} style={styles.thumb} contentFit="cover" />
@@ -236,10 +236,9 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     padding: SPACING.md,
     borderRadius: RADIUS.lg,
-    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
   },
-  thumb: { width: 72, height: 72, borderRadius: RADIUS.md },
-  code: { fontWeight: '700', fontSize: 16 },
+  thumb: { width: 64, height: 64, borderRadius: RADIUS.md },
+  code: { fontWeight: '600', fontSize: 17 },
   badges: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, flexWrap: 'wrap', marginTop: 2 },
 });

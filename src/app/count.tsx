@@ -424,7 +424,7 @@ Số đang nhập: ${typed} ${UNITS[getValues('unit')].short}`,
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  photo: { width: '100%', aspectRatio: 3 / 4, borderRadius: RADIUS.md, backgroundColor: '#00000010' },
+  photo: { width: '100%', aspectRatio: 3 / 4, borderRadius: RADIUS.lg, backgroundColor: '#00000010' },
   photoEmpty: { alignItems: 'center', justifyContent: 'center', padding: SPACING.lg, aspectRatio: 4 / 3 },
-  weightInput: { fontSize: 28, fontWeight: '700', minHeight: 68 },
+  weightInput: { fontSize: 28, fontWeight: '600', minHeight: 56 },
 });

@@ -254,5 +254,5 @@ export default function RecordDetailScreen() {
 
 const styles = StyleSheet.create({
   photo: { width: '100%', aspectRatio: 3 / 4, borderRadius: RADIUS.lg },
-  weightInput: { fontSize: 28, fontWeight: '700', minHeight: 68 },
+  weightInput: { fontSize: 28, fontWeight: '600', minHeight: 56 },
 });

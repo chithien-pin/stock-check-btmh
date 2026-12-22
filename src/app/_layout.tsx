@@ -8,6 +8,7 @@ import { SyncProvider } from '@/components/SyncProvider';
 import { ToastProvider } from '@/components/Toast';
 import { EmptyState } from '@/components/ui';
 import { useAppReady } from '@/hooks/useAppReady';
+import { FONT } from '@/config/theme';
 import { useColors, useIsDark } from '@/hooks/useColors';
 import { useAuthStore } from '@/store/authStore';
 
@@ -38,9 +39,11 @@ function RootNavigator() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.card },
-          headerTintColor: colors.text,
-          headerTitleStyle: { fontWeight: '700' },
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.primary,
+          headerTitleStyle: { fontWeight: '600', color: colors.text, fontFamily: FONT },
+          headerShadowVisible: false,
+          headerLargeTitleEnabled: true,
           contentStyle: { backgroundColor: colors.background },
           headerBackTitle: 'Quay lại',
         }}>

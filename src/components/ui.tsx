@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ComponentRef, ReactNode, Ref } from 'react';
-import { forwardRef } from 'react';
+import { Children, forwardRef, isValidElement } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -15,14 +15,17 @@ import {
   type RefreshControlProps,
   type StyleProp,
   type TextInputProps,
+  type TextStyle,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { RADIUS, SPACING, TOUCH_MIN } from '@/config/theme';
+import { FONT, RADIUS, SPACING, TOUCH_MIN, TOUCH_TARGET } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
+
+const fontFamily = FONT ? { fontFamily: FONT } : null;
 
 /* ------------------------------------------------------------------ */
 /* Screen                                                               */
@@ -57,6 +60,7 @@ export function Screen({
       contentContainerStyle={[padded && styles.padded, styles.scrollContent, contentStyle]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
+      contentInsetAdjustmentBehavior="automatic"
       refreshControl={refreshControl}>
       {children}
     </ScrollView>
@@ -69,7 +73,7 @@ export function Screen({
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {body}
         {footer ? (
-          <View style={[styles.footer, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
+          <View style={[styles.footer, { backgroundColor: colors.background, borderTopColor: colors.separator }]}>
             {footer}
           </View>
         ) : null}
@@ -93,10 +97,10 @@ export function PullToRefresh(props: RefreshControlProps) {
 
 interface AppTextProps {
   children: ReactNode;
-  variant?: 'title' | 'heading' | 'body' | 'caption' | 'mono';
+  variant?: 'largeTitle' | 'title' | 'heading' | 'body' | 'caption' | 'footnote' | 'mono';
   muted?: boolean;
   tone?: 'default' | 'danger' | 'success' | 'warning' | 'primary';
-  style?: StyleProp<import('react-native').TextStyle>;
+  style?: StyleProp<TextStyle>;
   numberOfLines?: number;
   selectable?: boolean;
 }
@@ -127,7 +131,7 @@ export function AppText({
     <Text
       selectable={selectable}
       numberOfLines={numberOfLines}
-      style={[textStyles[variant], { color }, style]}>
+      style={[textStyles[variant], fontFamily, { color }, style]}>
       {children}
     </Text>
   );
@@ -135,22 +139,120 @@ export function AppText({
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <AppText variant="caption" muted style={styles.sectionTitle}>
+    <AppText variant="footnote" muted style={styles.sectionTitle}>
       {String(children).toUpperCase()}
     </AppText>
   );
 }
 
+export function LargeTitle({ children, subtitle }: { children: ReactNode; subtitle?: string }) {
+  return (
+    <View style={styles.largeTitle}>
+      <AppText variant="largeTitle">{children}</AppText>
+      {subtitle ? (
+        <AppText muted style={styles.largeSubtitle}>
+          {subtitle}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
 /* ------------------------------------------------------------------ */
-/* Card / Banner / Badge                                                */
+/* Card / List / Banner / Badge                                         */
 /* ------------------------------------------------------------------ */
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const colors = useColors();
+  return <View style={[styles.card, { backgroundColor: colors.card }, style]}>{children}</View>;
+}
+
+export function ListGroup({
+  children,
+  header,
+  footer,
+}: {
+  children: ReactNode;
+  header?: string;
+  footer?: string;
+}) {
+  const colors = useColors();
+  const items = Children.toArray(children).filter(Boolean);
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }, style]}>
-      {children}
+    <View style={styles.listGroupWrap}>
+      {header ? <SectionTitle>{header}</SectionTitle> : null}
+      <View style={[styles.listGroup, { backgroundColor: colors.card }]}>
+        {items.map((child, index) => (
+          <View key={isValidElement(child) && child.key != null ? String(child.key) : index}>
+            {index > 0 ? <View style={[styles.separator, { backgroundColor: colors.separator }]} /> : null}
+            {child}
+          </View>
+        ))}
+      </View>
+      {footer ? (
+        <AppText variant="footnote" muted style={styles.listFooter}>
+          {footer}
+        </AppText>
+      ) : null}
     </View>
+  );
+}
+
+export function ListRow({
+  title,
+  subtitle,
+  value,
+  onPress,
+  selected,
+  destructive,
+  chevron,
+  disabled,
+}: {
+  title: string;
+  subtitle?: string;
+  value?: string;
+  onPress?: () => void;
+  selected?: boolean;
+  destructive?: boolean;
+  chevron?: boolean;
+  disabled?: boolean;
+}) {
+  const colors = useColors();
+  const content = (
+    <>
+      <View style={styles.flex}>
+        <AppText tone={destructive ? 'danger' : 'default'} style={styles.rowTitle}>
+          {title}
+        </AppText>
+        {subtitle ? (
+          <AppText variant="footnote" muted numberOfLines={2}>
+            {subtitle}
+          </AppText>
+        ) : null}
+      </View>
+      {value ? (
+        <AppText muted numberOfLines={1} style={styles.rowValue}>
+          {value}
+        </AppText>
+      ) : null}
+      {selected ? <Ionicons name="checkmark" size={20} color={colors.primary} /> : null}
+      {chevron ? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} /> : null}
+    </>
+  );
+
+  if (!onPress) {
+    return <View style={styles.listRow}>{content}</View>;
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.listRow, { backgroundColor: pressed ? colors.fill : 'transparent', opacity: disabled ? 0.45 : 1 }]}>
+      {content}
+    </Pressable>
   );
 }
 
@@ -165,9 +267,9 @@ function toneColors(colors: ReturnType<typeof useColors>, tone: Tone) {
     case 'danger':
       return { bg: colors.dangerBg, fg: colors.danger };
     case 'info':
-      return { bg: colors.cardAlt, fg: colors.primary };
+      return { bg: colors.fill, fg: colors.primary };
     default:
-      return { bg: colors.cardAlt, fg: colors.textMuted };
+      return { bg: colors.fill, fg: colors.textMuted };
   }
 }
 
@@ -189,7 +291,7 @@ export function Banner({
       {icon ? <Ionicons name={icon} size={20} color={fg} style={styles.bannerIcon} /> : null}
       <View style={styles.flex}>
         {typeof children === 'string' ? (
-          <Text style={[textStyles.body, { color: fg }]}>{children}</Text>
+          <Text style={[textStyles.body, fontFamily, { color: fg }]}>{children}</Text>
         ) : (
           children
         )}
@@ -203,7 +305,7 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
   const { bg, fg } = toneColors(colors, tone);
   return (
     <View style={[styles.badge, { backgroundColor: bg }]}>
-      <Text style={[textStyles.caption, { color: fg, fontWeight: '600' }]}>{children}</Text>
+      <Text style={[textStyles.caption, fontFamily, { color: fg, fontWeight: '600' }]}>{children}</Text>
     </View>
   );
 }
@@ -238,10 +340,10 @@ export function Button({
   const colors = useColors();
   const inactive = disabled || loading;
   const palette = {
-    primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
-    secondary: { bg: colors.card, fg: colors.text, border: colors.border },
-    danger: { bg: colors.danger, fg: colors.onDanger, border: colors.danger },
-    ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
+    primary: { bg: colors.primaryFill, fg: colors.onPrimary },
+    secondary: { bg: colors.fill, fg: colors.primary },
+    danger: { bg: colors.dangerFill, fg: colors.onDanger },
+    ghost: { bg: 'transparent', fg: colors.primary },
   }[variant];
 
   return (
@@ -254,15 +356,17 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         compact && styles.buttonCompact,
-        { backgroundColor: palette.bg, borderColor: palette.border, opacity: inactive ? 0.5 : pressed ? 0.8 : 1 },
+        { backgroundColor: palette.bg, opacity: inactive ? 0.4 : pressed ? 0.72 : 1 },
         style,
       ]}>
       {loading ? (
         <ActivityIndicator color={palette.fg} />
       ) : (
         <>
-          {icon ? <Ionicons name={icon} size={compact ? 18 : 22} color={palette.fg} style={styles.buttonIcon} /> : null}
-          <Text style={[styles.buttonText, compact && styles.buttonTextCompact, { color: palette.fg }]}>{title}</Text>
+          {icon ? <Ionicons name={icon} size={compact ? 18 : 20} color={palette.fg} style={styles.buttonIcon} /> : null}
+          <Text style={[styles.buttonText, compact && styles.buttonTextCompact, fontFamily, { color: palette.fg }]}>
+            {title}
+          </Text>
         </>
       )}
     </Pressable>
@@ -274,7 +378,7 @@ export function IconButton({
   onPress,
   label,
   active,
-  size = 26,
+  size = 22,
   style,
 }: {
   icon: IconName;
@@ -293,7 +397,7 @@ export function IconButton({
       hitSlop={8}
       style={({ pressed }) => [
         styles.iconButton,
-        { backgroundColor: active ? colors.primary : colors.cardAlt, opacity: pressed ? 0.7 : 1 },
+        { backgroundColor: active ? colors.primaryFill : colors.fill, opacity: pressed ? 0.7 : 1 },
         style,
       ]}>
       <Ionicons name={icon} size={size} color={active ? colors.onPrimary : colors.text} />
@@ -320,7 +424,7 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
   return (
     <View style={styles.field}>
       {label ? (
-        <AppText variant="caption" muted style={styles.fieldLabel}>
+        <AppText variant="footnote" muted style={styles.fieldLabel}>
           {label}
         </AppText>
       ) : null}
@@ -328,14 +432,15 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
         <TextInput
           ref={ref as Ref<ComponentRef<typeof TextInput>>}
           multiline={multiline}
-          placeholderTextColor={colors.textMuted}
+          placeholderTextColor={colors.placeholder}
           style={[
             styles.input,
+            fontFamily,
             multiline && styles.inputMultiline,
             {
-              backgroundColor: colors.inputBg,
-              borderColor: error ? colors.danger : colors.border,
+              backgroundColor: colors.fill,
               color: colors.text,
+              borderColor: error ? colors.danger : 'transparent',
             },
             style,
           ]}
@@ -375,13 +480,11 @@ export function Segmented<T extends string>({
 }) {
   const colors = useColors();
   return (
-    <View style={styles.segmented}>
+    <View style={[styles.segmented, { backgroundColor: colors.fill, opacity: disabled ? 0.5 : 1 }]}>
       {options.map((option) => {
         const selected = option.value === value;
         const accent =
-          option.tone === 'danger' ? colors.danger : option.tone === 'success' ? colors.success : colors.primary;
-        const accentText =
-          option.tone === 'danger' ? colors.onDanger : option.tone === 'success' ? '#FFFFFF' : colors.onPrimary;
+          option.tone === 'danger' ? colors.danger : option.tone === 'success' ? colors.success : colors.text;
         return (
           <Pressable
             key={option.value}
@@ -391,13 +494,23 @@ export function Segmented<T extends string>({
             onPress={() => onChange(option.value)}
             style={[
               styles.segment,
-              {
-                backgroundColor: selected ? accent : colors.card,
-                borderColor: selected ? accent : colors.border,
-                opacity: disabled ? 0.5 : 1,
+              selected && {
+                backgroundColor: colors.card,
+                shadowColor: '#000',
+                shadowOpacity: 0.12,
+                shadowRadius: 4,
+                shadowOffset: { width: 0, height: 1 },
+                elevation: 2,
               },
             ]}>
-            <Text style={[styles.segmentText, { color: selected ? accentText : colors.text }]}>{option.label}</Text>
+            <Text
+              style={[
+                styles.segmentText,
+                fontFamily,
+                { color: selected ? accent : colors.textMuted, fontWeight: selected ? '600' : '500' },
+              ]}>
+              {option.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -418,15 +531,16 @@ export function Chip({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
       onPress={onPress}
       style={[
         styles.chip,
         {
-          backgroundColor: selected ? colors.primary : colors.cardAlt,
-          borderColor: selected ? colors.primary : colors.border,
+          backgroundColor: selected ? colors.primaryFill : colors.fill,
         },
       ]}>
-      <Text style={[textStyles.caption, { color: selected ? colors.onPrimary : colors.text, fontWeight: '600' }]}>
+      <Text style={[textStyles.footnote, fontFamily, { color: selected ? colors.onPrimary : colors.text, fontWeight: '600' }]}>
         {label}
       </Text>
     </Pressable>
@@ -483,7 +597,7 @@ export function EmptyState({
   const colors = useColors();
   return (
     <View style={styles.center}>
-      <Ionicons name={icon} size={56} color={colors.textMuted} />
+      <Ionicons name={icon} size={48} color={colors.textMuted} />
       <AppText variant="heading" style={styles.centerText}>
         {title}
       </AppText>
@@ -501,7 +615,7 @@ export function KeyValue({ label, value }: { label: string; value?: string | nul
   if (!value) return null;
   return (
     <View style={styles.kv}>
-      <AppText variant="caption" muted style={styles.kvLabel}>
+      <AppText muted style={styles.kvLabel}>
         {label}
       </AppText>
       <AppText style={styles.kvValue} selectable>
@@ -516,94 +630,117 @@ export function KeyValue({ label, value }: { label: string; value?: string | nul
 /* ------------------------------------------------------------------ */
 
 const textStyles = StyleSheet.create({
-  title: { fontSize: 26, fontWeight: '700' },
-  heading: { fontSize: 18, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 22 },
-  caption: { fontSize: 13, lineHeight: 18 },
-  mono: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  largeTitle: { fontSize: 34, fontWeight: '700', letterSpacing: 0.37, lineHeight: 41 },
+  title: { fontSize: 28, fontWeight: '700', letterSpacing: 0.36, lineHeight: 34 },
+  heading: { fontSize: 20, fontWeight: '600', letterSpacing: 0.38, lineHeight: 25 },
+  body: { fontSize: 17, lineHeight: 22, letterSpacing: -0.41 },
+  caption: { fontSize: 12, lineHeight: 16 },
+  footnote: { fontSize: 13, lineHeight: 18, letterSpacing: -0.08 },
+  mono: { fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] },
 });
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  padded: { padding: SPACING.lg },
-  scrollContent: { gap: SPACING.md, paddingBottom: SPACING.xxl },
+  padded: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm },
+  scrollContent: { gap: SPACING.lg, paddingBottom: SPACING.xxl },
   footer: { padding: SPACING.lg, borderTopWidth: StyleSheet.hairlineWidth, gap: SPACING.sm },
-  sectionTitle: { marginTop: SPACING.sm, letterSpacing: 0.6 },
+  sectionTitle: { marginTop: SPACING.xs, marginBottom: 6, marginLeft: 4, letterSpacing: 0.4 },
+  largeTitle: { gap: 4, paddingTop: SPACING.sm, paddingBottom: SPACING.xs },
+  largeSubtitle: { fontSize: 17 },
   card: {
-    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     gap: SPACING.md,
+    overflow: 'hidden',
   },
+  listGroupWrap: { gap: 0 },
+  listGroup: { borderRadius: RADIUS.lg, overflow: 'hidden' },
+  listFooter: { marginTop: 6, marginHorizontal: 4 },
+  separator: { height: StyleSheet.hairlineWidth, marginLeft: SPACING.lg },
+  listRow: {
+    minHeight: 44,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  rowTitle: { fontSize: 17 },
+  rowValue: { maxWidth: '42%', textAlign: 'right' },
   banner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     padding: SPACING.md,
   },
   bannerIcon: { marginRight: SPACING.sm, marginTop: 1 },
   badge: {
     alignSelf: 'flex-start',
     borderRadius: 999,
-    paddingHorizontal: SPACING.sm + 2,
+    paddingHorizontal: 8,
     paddingVertical: 3,
   },
   button: {
     minHeight: TOUCH_MIN,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
+    borderRadius: RADIUS.lg,
     paddingHorizontal: SPACING.xl,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
   },
-  buttonCompact: { minHeight: 44, paddingHorizontal: SPACING.lg },
-  buttonIcon: { marginRight: SPACING.sm },
-  buttonText: { fontSize: 17, fontWeight: '700' },
+  buttonCompact: { minHeight: TOUCH_TARGET, paddingHorizontal: SPACING.lg, borderRadius: RADIUS.md },
+  buttonIcon: { marginRight: 6 },
+  buttonText: { fontSize: 17, fontWeight: '600' },
   buttonTextCompact: { fontSize: 15 },
   iconButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
   field: { gap: 6 },
-  fieldLabel: { fontWeight: '600' },
+  fieldLabel: { marginLeft: 4 },
   fieldRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  fieldHelp: { marginTop: 2 },
+  fieldHelp: { marginLeft: 4 },
   input: {
     flex: 1,
-    minHeight: TOUCH_MIN,
-    borderWidth: 1,
+    minHeight: 44,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
-    fontSize: 18,
+    fontSize: 17,
   },
   inputMultiline: { minHeight: 96, paddingTop: SPACING.md, textAlignVertical: 'top' },
-  segmented: { flexDirection: 'row', gap: SPACING.sm },
+  segmented: {
+    flexDirection: 'row',
+    borderRadius: 9,
+    padding: 2,
+    minHeight: TOUCH_TARGET + 4,
+  },
   segment: {
     flex: 1,
-    minHeight: 52,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
+    minHeight: TOUCH_TARGET,
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: SPACING.sm,
   },
-  segmentText: { fontSize: 16, fontWeight: '700' },
+  segmentText: { fontSize: 13 },
   chip: {
+    minHeight: TOUCH_TARGET,
     borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: SPACING.md },
   centerText: { textAlign: 'center' },
   emptyAction: { marginTop: SPACING.md, alignSelf: 'stretch' },
-  kv: { flexDirection: 'row', gap: SPACING.md },
+  kv: { flexDirection: 'row', gap: SPACING.md, alignItems: 'flex-start' },
   kvLabel: { width: 110 },
-  kvValue: { flex: 1 },
+  kvValue: { flex: 1, textAlign: 'right' },
 });

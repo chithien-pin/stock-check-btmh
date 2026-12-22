@@ -1,31 +1,23 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useToast } from '@/components/Toast';
-import { AppText, Button, Card, Chip, ChipRow, Screen, SectionTitle, Segmented } from '@/components/ui';
+import { AppText, Chip, ChipRow, ListGroup, ListRow, Screen, Segmented } from '@/components/ui';
 import { IMAGE_PRESETS } from '@/config/appConfig';
-import { RADIUS, SPACING } from '@/config/theme';
+import { SPACING } from '@/config/theme';
 import { UNIT_ORDER, UNITS, type WeightUnit } from '@/config/units';
 import { clearLocalImage, listSyncedRecordsWithLocalImage } from '@/db/recordsRepo';
-import { useColors } from '@/hooks/useColors';
 import { sheetsApi } from '@/services/api';
 import { deleteImageFile } from '@/services/imageService';
 import { useAuthStore } from '@/store/authStore';
 import { selectCurrentSession, useSessionStore } from '@/store/sessionStore';
-import { getApiConfig, useSettingsStore, type ThemeMode } from '@/store/settingsStore';
+import { getApiConfig, useSettingsStore } from '@/store/settingsStore';
 import { confirmAsync } from '@/utils/confirm';
 import { formatDateVi } from '@/utils/date';
 import { userMessage } from '@/utils/errors';
 
-const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
-  { value: 'system', label: 'Theo máy' },
-  { value: 'light', label: 'Sáng' },
-  { value: 'dark', label: 'Tối' },
-];
-
 export default function SettingsScreen() {
-  const colors = useColors();
   const toast = useToast();
   const s = useSettingsStore();
   const currentUser = useAuthStore((a) => a.currentUser);
@@ -107,127 +99,100 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
-      <SectionTitle>Kết nối Google Sheet</SectionTitle>
-      <Card>
-        <AppText>
-          {apiReady
+      <ListGroup
+        header="Google Sheet"
+        footer={
+          apiReady
             ? 'URL và token lấy từ biến môi trường lúc build.'
-            : 'Thiếu SHEETS_API_URL hoặc SHEETS_API_TOKEN. Điền vào .env (hoặc Environment Variables trên Vercel) rồi build lại.'}
-        </AppText>
-        <Button title="Kiểm tra kết nối" icon="flash-outline" loading={testing} onPress={testConnection} />
-      </Card>
+            : 'Thiếu SHEETS_API_URL hoặc SHEETS_API_TOKEN. Điền vào .env rồi build lại.'
+        }>
+        <ListRow title="Trạng thái" value={apiReady ? 'Đã cấu hình' : 'Thiếu cấu hình'} />
+        <ListRow title={testing ? 'Đang kiểm tra...' : 'Kiểm tra kết nối'} onPress={testing ? undefined : testConnection} />
+      </ListGroup>
 
-      <SectionTitle>Người kiểm kê</SectionTitle>
-      <Card>
-        <AppText>{`Đang đăng nhập: ${currentUser ?? '-'}`}</AppText>
-        <View style={styles.actions}>
-          <Button
-            title="Tải lại danh sách NV"
-            variant="secondary"
-            compact
-            icon="refresh-outline"
-            loading={busy}
-            style={styles.flex}
-            onPress={refreshEmployees}
+      <ListGroup header="Người kiểm kê">
+        <ListRow title="Đang đăng nhập" value={currentUser ?? '-'} />
+        <ListRow title={busy ? 'Đang tải...' : 'Tải lại danh sách nhân viên'} onPress={busy ? undefined : refreshEmployees} />
+        <ListRow title="Đăng xuất" destructive onPress={doLogout} />
+      </ListGroup>
+
+      <ListGroup header="Đợt kiểm kê">
+        {sessions.map((session) => (
+          <ListRow
+            key={session.id}
+            title={session.ten}
+            subtitle={`${formatDateVi(session.ngay)} · ${session.kho_quay} · Tab: ${session.tab || 'chưa chọn'}`}
+            selected={session.id === currentSession?.id}
+            onPress={() => setCurrent(session.id)}
           />
-          <Button title="Đăng xuất" variant="secondary" compact icon="log-out-outline" style={styles.flex} onPress={doLogout} />
-        </View>
-      </Card>
-
-      <SectionTitle>Đợt kiểm kê</SectionTitle>
-      <Card>
-        {sessions.map((session) => {
-          const active = session.id === currentSession?.id;
-          return (
-            <Pressable
-              key={session.id}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: active }}
-              onPress={() => setCurrent(session.id)}
-              style={[
-                styles.session,
-                { borderColor: active ? colors.primary : colors.border, backgroundColor: active ? colors.cardAlt : colors.card },
-              ]}>
-              <AppText style={styles.bold}>{session.ten}</AppText>
-              <AppText variant="caption" muted>{`${formatDateVi(session.ngay)} · ${session.kho_quay} · Tab: ${session.tab || 'chưa chọn'}`}</AppText>
-            </Pressable>
-          );
-        })}
+        ))}
         {currentSession ? (
-          <Button
-            title="Sửa đợt đang chọn (tên, tab Sheet)"
-            icon="create-outline"
-            variant="secondary"
+          <ListRow
+            title="Sửa đợt đang chọn"
+            chevron
             onPress={() => router.push({ pathname: '/session-form', params: { id: currentSession.id } })}
           />
         ) : null}
-        <Button title="Tạo đợt kiểm kê mới" icon="add-circle-outline" variant="secondary" onPress={() => router.push('/session-form')} />
-      </Card>
+        <ListRow title="Tạo đợt kiểm kê mới" chevron onPress={() => router.push('/session-form')} />
+      </ListGroup>
 
-      <SectionTitle>Đơn vị trọng lượng</SectionTitle>
-      <Card>
-        <AppText style={styles.bold}>Đơn vị bật trong app</AppText>
-        <ChipRow>
-          {UNIT_ORDER.map((unit) => (
-            <Chip key={unit} label={UNITS[unit].label} selected={s.enabledUnits.includes(unit)} onPress={() => toggleUnit(unit)} />
-          ))}
-        </ChipRow>
-        <AppText style={styles.bold}>Đơn vị mặc định khi nhập</AppText>
-        <Segmented
-          value={s.defaultUnit}
-          onChange={s.setDefaultUnit}
-          options={s.enabledUnits.map((u) => ({ value: u, label: UNITS[u].label }))}
-        />
-        <AppText style={styles.bold}>Đơn vị hiển thị trên cân</AppText>
-        <Segmented
-          value={s.scaleDisplayUnit}
-          onChange={s.setScaleDisplayUnit}
-          options={UNIT_ORDER.map((u) => ({ value: u, label: UNITS[u].label }))}
-        />
-        <AppText variant="caption" muted>
-          Dùng khi đọc số từ ảnh mà không nhận ra đơn vị (cân mẫu hiển thị “TL” = lượng). 1 lượng = 10 chỉ = 37,5 g.
-        </AppText>
-        <AppText style={styles.bold}>Tự đọc trọng lượng sau khi chụp</AppText>
-        <Segmented
-          value={s.autoOcr ? 'on' : 'off'}
-          onChange={(v) => s.setAutoOcr(v === 'on')}
-          options={[
-            { value: 'on', label: 'Bật' },
-            { value: 'off', label: 'Tắt' },
-          ]}
-        />
-        <AppText variant="caption" muted>
-          Chụp xong, app gửi ảnh đọc số trên màn hình cân và điền sẵn trọng lượng (cần mạng và GEMINI_API_KEY trên Apps Script). Luôn đối chiếu lại trước khi lưu.
-        </AppText>
-      </Card>
+      <ListGroup
+        header="Đơn vị trọng lượng"
+        footer="Dùng khi đọc số từ ảnh mà không nhận ra đơn vị (cân mẫu hiển thị “TL” = lượng). 1 lượng = 10 chỉ = 37,5 g.">
+        <View style={styles.inset}>
+          <AppText>Đơn vị bật trong app</AppText>
+          <ChipRow>
+            {UNIT_ORDER.map((unit) => (
+              <Chip key={unit} label={UNITS[unit].label} selected={s.enabledUnits.includes(unit)} onPress={() => toggleUnit(unit)} />
+            ))}
+          </ChipRow>
+        </View>
+        <View style={styles.inset}>
+          <AppText>Đơn vị mặc định khi nhập</AppText>
+          <Segmented
+            value={s.defaultUnit}
+            onChange={s.setDefaultUnit}
+            options={s.enabledUnits.map((u) => ({ value: u, label: UNITS[u].label }))}
+          />
+        </View>
+        <View style={styles.inset}>
+          <AppText>Đơn vị hiển thị trên cân</AppText>
+          <Segmented
+            value={s.scaleDisplayUnit}
+            onChange={s.setScaleDisplayUnit}
+            options={UNIT_ORDER.map((u) => ({ value: u, label: UNITS[u].label }))}
+          />
+        </View>
+        <View style={styles.inset}>
+          <AppText>Tự đọc trọng lượng sau khi chụp</AppText>
+          <Segmented
+            value={s.autoOcr ? 'on' : 'off'}
+            onChange={(v) => s.setAutoOcr(v === 'on')}
+            options={[
+              { value: 'on', label: 'Bật' },
+              { value: 'off', label: 'Tắt' },
+            ]}
+          />
+          <AppText variant="footnote" muted>
+            Chụp xong, app gửi ảnh đọc số trên màn hình cân và điền sẵn trọng lượng. Luôn đối chiếu lại trước khi lưu.
+          </AppText>
+        </View>
+      </ListGroup>
 
-      <SectionTitle>Ảnh</SectionTitle>
-      <Card>
-        <Segmented
-          value={s.imagePreset}
-          onChange={s.setImagePreset}
-          options={Object.values(IMAGE_PRESETS).map((p) => ({ value: p.key, label: p.label }))}
-        />
-        <Button title="Dọn ảnh đã tải lên Drive" icon="trash-outline" variant="secondary" compact onPress={cleanImages} />
-      </Card>
-
-      <SectionTitle>Giao diện</SectionTitle>
-      <Card>
-        <Segmented value={s.themeMode} onChange={s.setThemeMode} options={THEME_OPTIONS} />
-      </Card>
+      <ListGroup header="Ảnh">
+        <View style={styles.inset}>
+          <Segmented
+            value={s.imagePreset}
+            onChange={s.setImagePreset}
+            options={Object.values(IMAGE_PRESETS).map((p) => ({ value: p.key, label: p.label }))}
+          />
+        </View>
+        <ListRow title="Dọn ảnh đã tải lên Drive" onPress={cleanImages} />
+      </ListGroup>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: SPACING.sm },
-  flex: { flex: 1 },
-  bold: { fontWeight: '700' },
-  session: {
-    borderWidth: 1.5,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    minHeight: 56,
-    justifyContent: 'center',
-  },
+  inset: { paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md, gap: SPACING.sm },
 });

@@ -9,10 +9,10 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { RADIUS, SPACING } from '@/config/theme';
+import { FONT, SPACING } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
 
 type ToastKind = 'success' | 'error' | 'info';
@@ -42,21 +42,39 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const counter = useRef(0);
   const insets = useSafeAreaInsets();
   const colors = useColors();
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then(setReduceMotion)
+      .catch(() => undefined);
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => sub.remove();
+  }, []);
 
   const show = useCallback(
     (text: string, kind: ToastKind = 'info') => {
       counter.current += 1;
       setMessage({ id: counter.current, text, kind });
       if (timer.current) clearTimeout(timer.current);
-      opacity.setValue(0);
-      Animated.timing(opacity, { toValue: 1, duration: 160, useNativeDriver: true }).start();
+      if (reduceMotion) {
+        opacity.setValue(1);
+      } else {
+        opacity.setValue(0);
+        Animated.timing(opacity, { toValue: 1, duration: 160, useNativeDriver: true }).start();
+      }
       timer.current = setTimeout(() => {
+        if (reduceMotion) {
+          opacity.setValue(0);
+          setMessage(null);
+          return;
+        }
         Animated.timing(opacity, { toValue: 0, duration: 240, useNativeDriver: true }).start(({ finished }) => {
           if (finished) setMessage(null);
         });
       }, DURATION_MS);
     },
-    [opacity],
+    [opacity, reduceMotion],
   );
 
   useEffect(
@@ -67,9 +85,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 
   const api = useMemo<ToastApi>(() => ({ show }), [show]);
-  const background =
-    message?.kind === 'success' ? colors.success : message?.kind === 'error' ? colors.danger : colors.text;
-  const foreground = message?.kind === 'error' ? colors.onDanger : colors.background;
+  const background = colors.card;
+  const foreground = colors.text;
+  const iconColor = message?.kind === 'success' ? colors.success : message?.kind === 'error' ? colors.danger : colors.primary;
   const icon = message?.kind === 'success' ? 'checkmark-circle' : message?.kind === 'error' ? 'alert-circle' : 'information-circle';
 
   return (
@@ -80,11 +98,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           pointerEvents="none"
           style={[styles.wrap, { bottom: insets.bottom + 96, opacity }]}
           accessibilityLiveRegion="polite">
-          <View style={[styles.toast, { backgroundColor: background }]}>
-            <Ionicons name={icon} size={22} color={message.kind === 'success' ? '#FFFFFF' : foreground} />
-            <Text style={[styles.text, { color: message.kind === 'success' ? '#FFFFFF' : foreground }]}>
-              {message.text}
-            </Text>
+          <View style={[styles.toast, { backgroundColor: background, borderColor: colors.separator }]}>
+            <Ionicons name={icon} size={20} color={iconColor} />
+            <Text style={[styles.text, { color: foreground, fontFamily: FONT }]}>{message.text}</Text>
           </View>
         </Animated.View>
       ) : null}
@@ -99,9 +115,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.sm,
     paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderRadius: RADIUS.md,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
     maxWidth: 520,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
   },
-  text: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
+  text: { fontSize: 15, fontWeight: '500', flexShrink: 1 },
 });
