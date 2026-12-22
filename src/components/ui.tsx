@@ -22,6 +22,7 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { FONT, RADIUS, SPACING, TOUCH_MIN, TOUCH_TARGET } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
+import { useTabBarInset } from '@/hooks/useTabBarInset';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -54,10 +55,17 @@ export function Screen({
   footer,
 }: ScreenProps) {
   const colors = useColors();
+  const tabInset = useTabBarInset();
+  const safeEdges = tabInset > 0 ? edges.filter((edge) => edge !== 'bottom') : edges;
   const body = scroll ? (
     <ScrollView
       style={styles.flex}
-      contentContainerStyle={[padded && styles.padded, styles.scrollContent, contentStyle]}
+      contentContainerStyle={[
+        padded && styles.padded,
+        styles.scrollContent,
+        tabInset > 0 ? { paddingBottom: SPACING.xxl + tabInset } : null,
+        contentStyle,
+      ]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       contentInsetAdjustmentBehavior="automatic"
@@ -65,11 +73,13 @@ export function Screen({
       {children}
     </ScrollView>
   ) : (
-    <View style={[styles.flex, padded && styles.padded, contentStyle]}>{children}</View>
+    <View style={[styles.flex, padded && styles.padded, tabInset > 0 ? { paddingBottom: tabInset } : null, contentStyle]}>
+      {children}
+    </View>
   );
 
   return (
-    <SafeAreaView edges={edges} style={[styles.flex, { backgroundColor: colors.background }, style]}>
+    <SafeAreaView edges={safeEdges} style={[styles.flex, { backgroundColor: colors.background }, style]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {body}
         {footer ? (
@@ -320,7 +330,7 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
 interface ButtonProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'light';
   icon?: IconName;
   leading?: ReactNode;
   loading?: boolean;
@@ -349,6 +359,7 @@ export function Button({
     secondary: { bg: colors.fill, fg: colors.primary },
     danger: { bg: colors.dangerFill, fg: colors.onDanger },
     ghost: { bg: 'transparent', fg: colors.primary },
+    light: { bg: '#FFFFFF', fg: '#0062CE' },
   }[variant];
 
   return (

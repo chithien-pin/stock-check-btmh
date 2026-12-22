@@ -11,6 +11,7 @@ import { AppText, Button, Field, IconButton } from '@/components/ui';
 import { BARCODE_TYPES, SCAN } from '@/config/appConfig';
 import { SPACING } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
+import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { selectCurrentSession, useSessionStore } from '@/store/sessionStore';
 import { useSyncStore } from '@/store/syncStore';
 import { formatDateVi } from '@/utils/date';
@@ -24,6 +25,7 @@ export default function ScanScreen() {
   const router = useRouter();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const tabInset = useTabBarInset();
   const [permission, requestPermission] = useCameraPermissions();
   const session = useSessionStore(selectCurrentSession);
   const pending = useSyncStore((s) => s.pending);
@@ -144,7 +146,7 @@ export default function ScanScreen() {
           </View>
 
           {/* Điều khiển */}
-          <View style={[styles.controls, { paddingBottom: SPACING.lg }]}>
+          <View style={[styles.controls, { paddingBottom: SPACING.lg + tabInset }]}>
             <View style={styles.controlRow}>
               <IconButton
                 icon={torch ? 'flash' : 'flash-outline'}
@@ -172,7 +174,7 @@ export default function ScanScreen() {
 
       {/* Quyền camera bị từ chối vẫn cho nhập tay */}
       {permission && !permission.granted ? (
-        <View style={styles.manualFallback}>
+        <View style={[styles.manualFallback, { paddingBottom: SPACING.lg + tabInset }]}>
           <Button title="Nhập mã tay" icon="create-outline" variant="secondary" onPress={() => setManualOpen(true)} />
         </View>
       ) : null}

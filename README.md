@@ -63,7 +63,7 @@ App **không tạo tab dữ liệu riêng**. Mỗi đợt kiểm kê ghi thẳng
 - Ô có công thức (ví dụ Chênh lệch `=E-G`, `=F-H`) không bị ghi đè hay xóa; dòng chèn mới được chép công thức từ dòng phía trên.
 - Mã không có trong cả biên bản lẫn `Data`: app hỏi người kiểm; nếu đồng ý, dòng mới được **chèn ngay dưới dòng cuối cùng có cùng Nhóm hàng** (cột B, so không phân biệt hoa thường/khoảng trắng). Nếu form để trống Nhóm hàng, Apps Script lấy nhóm của mã giống nhất (tiền tố chung dài nhất) và điền luôn cột B. Ngay dưới nhóm có dòng trống thì dùng dòng đó; nếu phải chèn giữa danh sách, STT các dòng phía sau được cộng 1 (ô STT là công thức thì giữ nguyên). Không xác định được nhóm thì ghi vào dòng trống đầu tiên (kể cả dòng đã đánh STT sẵn, giữ STT đó) hoặc chèn ngay trên `Tổng cộng`. Note có thêm `(Dòng do app thêm)`.
 - Xóa bản ghi trên dòng do app thêm: dòng chèn giữa danh sách bị xóa hẳn và STT phía sau trừ lại 1; dòng ở cuối danh sách chỉ xóa nội dung, giữ STT.
-- Tab `NhanVien` (`ten, pin_hash, vai_tro, hoat_dong, email`) dùng cho đăng nhập PIN và Google. Cột `email` khớp tài khoản Google với nhân viên. Các tab `SanPham`, `KiemKe`, `BB …` của phiên bản cũ không còn dùng, có thể xóa tay.
+- Tab `NhanVien` (`ten, pin_hash, vai_tro, hoat_dong, email`) dùng cho đăng nhập Google. Cột `email` khớp tài khoản Google với nhân viên. Các tab `SanPham`, `KiemKe`, `BB …` của phiên bản cũ không còn dùng, có thể xóa tay.
 
 ## 3. Triển khai Apps Script (từng bước)
 
@@ -89,10 +89,6 @@ App **không tạo tab dữ liệu riêng**. Mỗi đợt kiểm kê ghi thẳng
 
 App gửi `POST` JSON (`Content-Type: text/plain;charset=utf-8` để tránh preflight CORS): `{ "action", "token", "payload" }`. Phản hồi: `{ "ok": true, "data": ... }` hoặc `{ "ok": false, "error": { "code", "message" } }`. Các action: `ping, listTabs, getEmployees, loginWithGoogle {id_token}, findByCode {code, tab}, saveCountRecord {…, tab, allow_append, row_hint}, deleteCountRecord {id, tab}, uploadImage, ocrWeight, buildReport {tab}` (`createProduct`/`updateProduct` chỉ còn để tương thích hàng đợi cũ, không ghi gì). `saveCountRecord` tìm dòng theo thứ tự: `ID` trong note ô Mã hàng → `row_hint` (khi người kiểm chọn ghi đè một dòng) → dòng chưa kiểm đầu tiên của mã → thêm dòng (chỉ khi mã đã có, hoặc `allow_append`; nếu không trả lỗi `NOT_IN_LIST`). Mọi thao tác ghi chạy trong `LockService`, nên gửi lại không tạo dòng trùng và nhiều máy ghi cùng lúc không đè nhau.
 
-### PIN nhân viên (tùy chọn)
-
-Trong Sheet có menu **Kiểm kê → Đặt PIN nhân viên**: nhập tên và PIN 4–8 số. Script lưu băm `sha256(salt:tên:pin)` vào tab `NhanVien`. Nếu tab `NhanVien` trống, app cho nhập tên tự do, không cần PIN.
-
 ### Đăng nhập Google
 
 1. Tạo OAuth client trên Google Cloud Console (Web, và thêm iOS/Android nếu build native).
@@ -101,7 +97,7 @@ Trong Sheet có menu **Kiểm kê → Đặt PIN nhân viên**: nhập tên và 
 4. Điền `GOOGLE_WEB_CLIENT_ID` (và iOS/Android nếu có) vào `.env` / Vercel, rồi build lại.
 5. Redirect URI: bản web dùng origin hiện tại (ví dụ `http://localhost:8081`); bản native dùng `vn.btmh.stockcheck:/oauthredirect`. Thêm đúng URI đó vào OAuth client.
 
-PIN vẫn dùng được song song.
+App chỉ đăng nhập bằng Google. Email Google phải khớp cột `email` trên tab `NhanVien`.
 
 ## 4. Cấu hình app (`.env`)
 

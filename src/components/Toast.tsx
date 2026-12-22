@@ -96,7 +96,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {message ? (
         <Animated.View
           pointerEvents="none"
-          style={[styles.wrap, { bottom: insets.bottom + 96, opacity }]}
+          style={[styles.wrap, { bottom: insets.bottom + 108, opacity }]}
           accessibilityLiveRegion="polite">
           <View style={[styles.toast, { backgroundColor: background, borderColor: colors.separator }]}>
             <Ionicons name={icon} size={20} color={iconColor} />

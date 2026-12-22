@@ -115,7 +115,7 @@ export default function SettingsScreen() {
       <ListGroup header="Người kiểm kê">
         <ListRow
           title="Đang đăng nhập"
-          subtitle={loginMethod === 'google' ? currentEmail ?? 'Google' : undefined}
+          subtitle={currentEmail ?? (loginMethod === 'google' ? 'Google' : undefined)}
           value={currentUser ?? '-'}
         />
         <ListRow title={busy ? 'Đang tải...' : 'Tải lại danh sách nhân viên'} onPress={busy ? undefined : refreshEmployees} />

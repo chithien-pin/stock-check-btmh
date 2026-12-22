@@ -16,7 +16,7 @@ WebBrowser.maybeCompleteAuthSession();
 function googleErrorMessage(message: string | undefined): string {
   const text = (message || '').trim();
   if (!text) return 'Đăng nhập Google thất bại.';
-  if (/popup window was blocked/i.test(text)) {
+  if (/popup window was blocked|failed to open/i.test(text)) {
     return 'Trình duyệt chặn cửa sổ đăng nhập Google. Cho phép popup rồi thử lại.';
   }
   return text;
@@ -45,9 +45,11 @@ async function idTokenFromResult(
 export function GoogleLoginButton({
   disabled,
   onError,
+  onBrand,
 }: {
   disabled?: boolean;
   onError: (message: string) => void;
+  onBrand?: boolean;
 }) {
   const login = useAuthStore((s) => s.login);
   const setInspectorName = useSettingsStore((s) => s.setInspectorName);
@@ -83,7 +85,7 @@ export function GoogleLoginButton({
       setInspectorName(loginResult.ten);
       login(loginResult.ten, { email: loginResult.email, method: 'google' });
     } catch (error) {
-      onError(userMessage(error));
+      onError(googleErrorMessage(userMessage(error)));
     } finally {
       setBusy(false);
     }
@@ -93,7 +95,8 @@ export function GoogleLoginButton({
     <Button
       title="Đăng nhập bằng Google"
       leading={<GoogleLogo />}
-      variant="secondary"
+      variant={onBrand ? 'light' : 'secondary'}
+      style={onBrand ? { borderRadius: 999, alignSelf: 'stretch' } : undefined}
       loading={busy}
       disabled={disabled || !request}
       onPress={() => {

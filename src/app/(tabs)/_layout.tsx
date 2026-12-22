@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 
+import { TelegramTabBar } from '@/components/TelegramTabBar';
 import { FONT } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
 import { selectCurrentSession, useSessionStore } from '@/store/sessionStore';
@@ -17,6 +18,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      tabBar={(props) => <TelegramTabBar {...props} />}
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.primary,
@@ -25,11 +27,11 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopColor: colors.separator,
-          borderTopWidth: 0.5,
+          position: 'absolute',
+          backgroundColor: 'transparent',
+          borderTopWidth: 0,
+          elevation: 0,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '500', fontFamily: FONT },
         sceneStyle: { backgroundColor: colors.background },
       }}>
       <Tabs.Screen

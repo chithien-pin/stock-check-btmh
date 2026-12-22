@@ -8,6 +8,7 @@ import { outboxStore } from '@/db/outboxStore';
 import { setRecordSyncStatus } from '@/db/recordsRepo';
 import { SPACING } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
+import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { refreshSyncCounts, retryOutbox, triggerSync } from '@/services/syncRuntime';
 import { useSyncStore } from '@/store/syncStore';
 import type { OutboxItem, OutboxKind } from '@/types';
@@ -34,6 +35,7 @@ function describe(item: OutboxItem): string {
 export default function QueueScreen() {
   const toast = useToast();
   const colors = useColors();
+  const tabInset = useTabBarInset();
   const pending = useSyncStore((s) => s.pending);
   const failed = useSyncStore((s) => s.failed);
   const running = useSyncStore((s) => s.running);
@@ -129,7 +131,7 @@ export default function QueueScreen() {
   return (
     <FlatList
       style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: SPACING.lg + tabInset }]}
       data={items}
       keyExtractor={(item) => item.id}
       ListHeaderComponent={header}

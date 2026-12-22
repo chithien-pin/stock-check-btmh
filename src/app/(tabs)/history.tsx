@@ -8,6 +8,7 @@ import { AppText, Badge, Button, Card, EmptyState, Field, PullToRefresh } from '
 import { RADIUS, SPACING } from '@/config/theme';
 import { listRecordsBySession } from '@/db/recordsRepo';
 import { useColors } from '@/hooks/useColors';
+import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { imageExists } from '@/services/imageService';
 import { sheetsApi } from '@/services/api';
 import { clearSessionHistory } from '@/services/recordService';
@@ -26,6 +27,7 @@ function hasQcFailure(r: CountRecord): boolean {
 
 export default function HistoryScreen() {
   const colors = useColors();
+  const tabInset = useTabBarInset();
   const toast = useToast();
   const session = useSessionStore(selectCurrentSession);
   const pending = useSyncStore((s) => s.pending);
@@ -174,7 +176,7 @@ export default function HistoryScreen() {
   return (
     <FlatList
       style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: SPACING.lg + tabInset }]}
       data={records}
       keyExtractor={(r) => r.id}
       keyboardShouldPersistTaps="handled"

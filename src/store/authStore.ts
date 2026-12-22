@@ -37,7 +37,7 @@ export const useAuthStore = create<AuthState>()(
         set({
           currentUser: name.trim(),
           currentEmail: extras?.email?.trim() || null,
-          loginMethod: extras?.method ?? 'pin',
+          loginMethod: extras?.method ?? 'google',
         }),
       logout: () => set({ currentUser: null, currentEmail: null, loginMethod: null }),
     }),
