@@ -9,8 +9,8 @@
  * - Không thêm cột: ID bản ghi, người kiểm, thời gian, số cân gốc, ghi chú nằm trong NOTE của ô
  *   Mã hàng; link ảnh được gắn vào chính ô Mã hàng (bấm vào mã để mở ảnh).
  * - Quét mã chưa có trong biên bản: tra tab "Data" (theo Mã hàng hoặc Mã vạch) rồi điền ngay một dòng
- *   (Nhóm hàng = "Tên nhóm lớn", Mã hàng, Tên hàng, SL/TL sổ sách = "SL C.Kỳ"/"TT.Lượng") vào biên bản,
- *   ngay dưới dòng cuối cùng cùng nhóm hàng; sau đó app ghi kết quả kiểm vào dòng đó như bình thường.
+ *   (Nhóm hàng = "Tên nhóm lớn", Mã hàng, Tên hàng, SL/TL sổ sách = "SL C.Kỳ"/"TT.Lượng") vào dòng trống
+ *   đầu tiên từ trên xuống; sau đó app ghi kết quả kiểm vào dòng đó như bình thường.
  * - Mã không có cả trong biên bản lẫn Data: chỉ thêm dòng mới khi app gửi `allow_append` (người kiểm đã đồng ý).
  * - Ô có công thức (ví dụ Chênh lệch, STT) không bao giờ bị ghi đè hay xóa.
  *
@@ -31,7 +31,7 @@
  * nên gửi lại cùng một bản ghi nhiều lần không tạo dòng trùng.
  */
 
-var VERSION = '2.4.0';
+var VERSION = '2.5.0';
 
 var CONFIG = {
   tabs: {
@@ -419,13 +419,14 @@ function counted_(r) {
 }
 
 /**
- * Dòng chưa dùng: không có note và mọi ô đều trống, trừ STT (mẫu đánh số sẵn) và Chênh lệch
- * (thường là công thức nên hiện 0 cả ở dòng trống).
+ * Dòng chưa dùng: mọi ô đều trống, trừ STT (mẫu đánh số sẵn) và Chênh lệch
+ * (thường là công thức nên hiện 0 cả ở dòng trống). Note sót lại sau khi xóa tay trên Sheet
+ * không giữ dòng đó; khi dùng lại, note cũ sẽ được xóa.
  */
 function rowIsFree_(r) {
   var C = CONFIG.template.cols;
   var skip = [C.stt - 1, C.sl_chenh_lech - 1, C.tl_chenh_lech - 1];
-  return !r.note && r.values.every(function (v, i) { return skip.indexOf(i) >= 0 || isBlank_(v); });
+  return r.values.every(function (v, i) { return skip.indexOf(i) >= 0 || isBlank_(v); });
 }
 
 /** Ghi cả dòng nhưng giữ nguyên các ô đang có công thức. */
@@ -527,10 +528,9 @@ function shiftStt_(L, fromRow, delta) {
 }
 
 /**
- * Lấy dòng để ghi mã chưa có dòng trống:
- * - có `anchor` (dòng cuối của mã / nhóm hàng): dùng dòng trống ngay dưới nó, hoặc chèn dòng mới
- *   ngay dưới nó và đánh lại STT các dòng phía sau;
- * - không có: dòng trống đầu tiên, hoặc chèn ngay trên "Tổng cộng".
+ * Lấy dòng để ghi mã chưa có sẵn trên biên bản:
+ * - luôn dùng dòng trống đầu tiên từ trên xuống, kể cả khi phía trên từng bị xóa;
+ * - hết dòng trống thì chèn dòng mới: ngay dưới `anchor` nếu có, không thì ngay trên "Tổng cộng".
  */
 function appendRow_(L, rows, anchor) {
   var C = CONFIG.template.cols;
@@ -550,14 +550,18 @@ function appendRow_(L, rows, anchor) {
     return { row: row, values: values, note: '', code: '', id: '', appended: true };
   };
 
+  var free = null;
+  for (var i = 0; i < rows.length; i++) {
+    if (rowIsFree_(rows[i])) { free = rows[i]; break; }
+  }
+  if (free) {
+    var preset = num_(free.values[C.stt - 1]);
+    L.sheet.getRange(free.row, C.product_code).clearNote();
+    return blank(free.row, preset != null ? preset : maxUsed + 1);
+  }
+
   if (anchor) {
     var anchorStt = num_(anchor.values[C.stt - 1]);
-    var below = null;
-    rows.forEach(function (r) { if (r.row === anchor.row + 1) below = r; });
-    if (below && rowIsFree_(below)) {
-      var presetBelow = num_(below.values[C.stt - 1]);
-      return blank(below.row, presetBelow != null ? presetBelow : (anchorStt != null ? anchorStt + 1 : maxUsed + 1));
-    }
     var row = anchor.row + 1;
     L.sheet.insertRowAfter(anchor.row);
     L.sheet.getRange(anchor.row, 1, 1, W).copyTo(L.sheet.getRange(row, 1, 1, W), { formatOnly: true });
@@ -571,14 +575,6 @@ function appendRow_(L, rows, anchor) {
     return blank(row, anchorStt != null ? anchorStt + 1 : null);
   }
 
-  var free = null;
-  for (var i = 0; i < rows.length; i++) {
-    if (rowIsFree_(rows[i])) { free = rows[i]; break; }
-  }
-  if (free) {
-    var preset = num_(free.values[C.stt - 1]);
-    return blank(free.row, preset != null ? preset : maxUsed + 1);
-  }
   var end = L.total;
   if (L.hasTotal) {
     L.sheet.insertRowBefore(end);
@@ -838,7 +834,7 @@ function findDataProduct_(code) {
   return null;
 }
 
-/** Điền thông tin sản phẩm từ Data vào một dòng biên bản (ngay dưới dòng cuối cùng cùng nhóm hàng). */
+/** Điền thông tin sản phẩm từ Data vào dòng trống đầu tiên của biên bản. */
 function fillFromData_(L, rows, d) {
   var C = CONFIG.template.cols;
   var target = appendRow_(L, rows, lastRowOfGroup_(rows, d.nhom_hang));

@@ -11,6 +11,7 @@ import { AppText, Button, Field, IconButton } from '@/components/ui';
 import { BARCODE_TYPES, SCAN } from '@/config/appConfig';
 import { SPACING } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
+import { useDesktopLayout } from '@/hooks/useDesktopLayout';
 import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { selectCurrentSession, useSessionStore } from '@/store/sessionStore';
 import { useSyncStore } from '@/store/syncStore';
@@ -24,6 +25,7 @@ const FRAME_H = 190;
 export default function ScanScreen() {
   const router = useRouter();
   const colors = useColors();
+  const desktop = useDesktopLayout();
   const insets = useSafeAreaInsets();
   const tabInset = useTabBarInset();
   const [permission, requestPermission] = useCameraPermissions();
@@ -90,7 +92,7 @@ export default function ScanScreen() {
   const zoom = SCAN.zoomLevels[zoomIndex] ?? 0;
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: desktop ? colors.card : colors.background }]}>
       <CameraPermissionGate permission={permission} onRequest={requestPermission}>
         <View style={styles.root}>
           {focused ? (
@@ -152,19 +154,21 @@ export default function ScanScreen() {
                 icon={torch ? 'flash' : 'flash-outline'}
                 label={torch ? 'Tắt đèn flash' : 'Bật đèn flash'}
                 active={torch}
+                tone="overlay"
                 onPress={() => setTorch((v) => !v)}
               />
               <IconButton
                 icon="search-outline"
                 label={`Thu phóng ${zoomIndex + 1}/${SCAN.zoomLevels.length}`}
                 active={zoomIndex > 0}
+                tone="overlay"
                 onPress={() => setZoomIndex((i) => (i + 1) % SCAN.zoomLevels.length)}
               />
               <Button
                 title="Nhập mã tay"
                 icon="create-outline"
-                variant="secondary"
-                style={styles.manualButton}
+                variant="light"
+                style={[styles.manualButton, desktop && styles.manualButtonDesktop]}
                 onPress={() => setManualOpen(true)}
               />
             </View>
@@ -174,8 +178,14 @@ export default function ScanScreen() {
 
       {/* Quyền camera bị từ chối vẫn cho nhập tay */}
       {permission && !permission.granted ? (
-        <View style={[styles.manualFallback, { paddingBottom: SPACING.lg + tabInset }]}>
-          <Button title="Nhập mã tay" icon="create-outline" variant="secondary" onPress={() => setManualOpen(true)} />
+        <View style={[styles.manualFallback, desktop && styles.manualFallbackDesktop, { paddingBottom: SPACING.lg + tabInset }]}>
+          <Button
+            title="Nhập mã tay"
+            icon="create-outline"
+            variant="secondary"
+            style={desktop ? styles.manualFallbackButtonDesktop : undefined}
+            onPress={() => setManualOpen(true)}
+          />
         </View>
       ) : null}
 
@@ -249,8 +259,11 @@ const styles = StyleSheet.create({
   controls: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: SPACING.lg },
   controlRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   manualButton: { flex: 1 },
+  manualButtonDesktop: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', alignSelf: 'center' },
   manualFallback: { padding: SPACING.lg },
+  manualFallbackDesktop: { alignItems: 'center' },
+  manualFallbackButtonDesktop: { alignSelf: 'center' },
   modalBackdrop: { flex: 1, justifyContent: 'center', padding: SPACING.lg },
-  modalCard: { borderRadius: 14, padding: SPACING.lg, gap: SPACING.md },
+  modalCard: { width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: 14, padding: SPACING.lg, gap: SPACING.md },
   modalActions: { flexDirection: 'row', gap: SPACING.md },
 });

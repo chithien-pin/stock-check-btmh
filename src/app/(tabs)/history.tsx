@@ -5,9 +5,10 @@ import { FlatList, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { useToast } from '@/components/Toast';
 import { AppText, Badge, Button, Card, EmptyState, Field, PullToRefresh } from '@/components/ui';
-import { RADIUS, SPACING } from '@/config/theme';
+import { DESKTOP_CONTENT_MAX, RADIUS, SPACING } from '@/config/theme';
 import { listRecordsBySession } from '@/db/recordsRepo';
 import { useColors } from '@/hooks/useColors';
+import { useDesktopLayout } from '@/hooks/useDesktopLayout';
 import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { imageExists } from '@/services/imageService';
 import { sheetsApi } from '@/services/api';
@@ -27,6 +28,7 @@ function hasQcFailure(r: CountRecord): boolean {
 
 export default function HistoryScreen() {
   const colors = useColors();
+  const desktop = useDesktopLayout();
   const tabInset = useTabBarInset();
   const toast = useToast();
   const session = useSessionStore(selectCurrentSession);
@@ -175,8 +177,8 @@ export default function HistoryScreen() {
 
   return (
     <FlatList
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[styles.list, { paddingBottom: SPACING.lg + tabInset }]}
+      style={{ backgroundColor: desktop ? colors.card : colors.background }}
+      contentContainerStyle={[styles.list, desktop && styles.desktopList, { paddingBottom: SPACING.lg + tabInset }]}
       data={records}
       keyExtractor={(r) => r.id}
       keyboardShouldPersistTaps="handled"
@@ -196,6 +198,7 @@ export default function HistoryScreen() {
           style={({ pressed }) => [
             styles.row,
             { backgroundColor: pressed ? colors.fill : colors.card },
+            desktop ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border } : null,
           ]}>
           {imageExists(item.anh_local) ? (
             <Image source={{ uri: item.anh_local ?? undefined }} style={styles.thumb} contentFit="cover" />
@@ -231,6 +234,7 @@ export default function HistoryScreen() {
 
 const styles = StyleSheet.create({
   list: { padding: SPACING.lg, gap: SPACING.md, flexGrow: 1 },
+  desktopList: { width: '100%', maxWidth: DESKTOP_CONTENT_MAX, alignSelf: 'center', paddingHorizontal: SPACING.xl },
   header: { gap: SPACING.md, marginBottom: SPACING.sm },
   flex: { flex: 1, gap: 2 },
   row: {

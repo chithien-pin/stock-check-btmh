@@ -80,6 +80,7 @@ export const DEFAULTS = {
   enabledUnits: ['chi', 'g', 'luong'] as WeightUnit[],
   distributor: 'Công ty Cổ phần Vàng Bạc Đá Quý Bảo Tín Mạnh Hải',
   maxQuantity: 999,
+  khoQuay: 'MH045 Vincom Grand Park Thủ Đức',
 };
 
 /** Các tiêu chí đánh giá chất lượng trên biên bản. */

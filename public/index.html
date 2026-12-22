@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Kiểm kê BTMH</title>
     <meta name="theme-color" content="#006FF9" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -16,10 +17,28 @@
       body {
         height: 100%;
       }
+      :root {
+        color-scheme: light dark;
+      }
       body {
         overflow: hidden;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-        background: #006FF9;
+        background: #E8F2FC;
+      }
+      @media (min-width: 768px) {
+        body {
+          background: #F5F5F7;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #071422;
+        }
+      }
+      @media (prefers-color-scheme: dark) and (min-width: 768px) {
+        body {
+          background: #1C1C1E;
+        }
       }
       #root {
         display: flex;

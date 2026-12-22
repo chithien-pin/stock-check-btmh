@@ -6,8 +6,9 @@ import { useToast } from '@/components/Toast';
 import { AppText, Badge, Banner, Button, Card, EmptyState, PullToRefresh } from '@/components/ui';
 import { outboxStore } from '@/db/outboxStore';
 import { setRecordSyncStatus } from '@/db/recordsRepo';
-import { SPACING } from '@/config/theme';
+import { DESKTOP_CONTENT_MAX, SPACING } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
+import { useDesktopLayout } from '@/hooks/useDesktopLayout';
 import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { refreshSyncCounts, retryOutbox, triggerSync } from '@/services/syncRuntime';
 import { useSyncStore } from '@/store/syncStore';
@@ -35,6 +36,7 @@ function describe(item: OutboxItem): string {
 export default function QueueScreen() {
   const toast = useToast();
   const colors = useColors();
+  const desktop = useDesktopLayout();
   const tabInset = useTabBarInset();
   const pending = useSyncStore((s) => s.pending);
   const failed = useSyncStore((s) => s.failed);
@@ -130,8 +132,8 @@ export default function QueueScreen() {
 
   return (
     <FlatList
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[styles.list, { paddingBottom: SPACING.lg + tabInset }]}
+      style={{ backgroundColor: desktop ? colors.card : colors.background }}
+      contentContainerStyle={[styles.list, desktop && styles.desktopList, { paddingBottom: SPACING.lg + tabInset }]}
       data={items}
       keyExtractor={(item) => item.id}
       ListHeaderComponent={header}
@@ -178,6 +180,7 @@ export default function QueueScreen() {
 
 const styles = StyleSheet.create({
   list: { padding: SPACING.lg, gap: SPACING.md, flexGrow: 1 },
+  desktopList: { width: '100%', maxWidth: DESKTOP_CONTENT_MAX, alignSelf: 'center', paddingHorizontal: SPACING.xl },
   header: { marginBottom: SPACING.sm },
   statusRow: { flexDirection: 'row', gap: SPACING.sm, flexWrap: 'wrap' },
   actions: { flexDirection: 'row', gap: SPACING.sm, alignItems: 'center' },

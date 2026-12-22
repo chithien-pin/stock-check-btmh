@@ -1,15 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
-import { Tabs } from 'expo-router/js-tabs';
+import { BottomTabBarHeightCallbackContext, Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
+import { use, useEffect } from 'react';
 
 import { TelegramTabBar } from '@/components/TelegramTabBar';
 import { FONT } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
+import { useDesktopLayout } from '@/hooks/useDesktopLayout';
 import { selectCurrentSession, useSessionStore } from '@/store/sessionStore';
 import { useSyncStore } from '@/store/syncStore';
 
+function HiddenTabBar(_props: BottomTabBarProps) {
+  const onHeightChange = use(BottomTabBarHeightCallbackContext);
+  useEffect(() => {
+    onHeightChange?.(0);
+  }, [onHeightChange]);
+  return null;
+}
+
 export default function TabsLayout() {
   const colors = useColors();
+  const desktop = useDesktopLayout();
   const session = useSessionStore(selectCurrentSession);
   const queued = useSyncStore((s) => s.pending + s.failed);
 
@@ -18,9 +29,9 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      tabBar={(props) => <TelegramTabBar {...props} />}
+      tabBar={(props) => (desktop ? <HiddenTabBar {...props} /> : <TelegramTabBar {...props} />)}
       screenOptions={{
-        headerStyle: { backgroundColor: colors.background },
+        headerStyle: { backgroundColor: desktop ? colors.card : colors.background },
         headerTintColor: colors.primary,
         headerTitleStyle: { fontWeight: '600', color: colors.text, fontFamily: FONT },
         headerShadowVisible: false,
@@ -32,7 +43,7 @@ export default function TabsLayout() {
           borderTopWidth: 0,
           elevation: 0,
         },
-        sceneStyle: { backgroundColor: colors.background },
+        sceneStyle: { backgroundColor: desktop ? colors.card : colors.background },
       }}>
       <Tabs.Screen
         name="index"

@@ -7,9 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { GoogleLoginButton } from '@/components/GoogleLoginButton';
 import { AppText } from '@/components/ui';
 import { isGoogleLoginConfigured } from '@/config/env';
-import { FONT } from '@/config/theme';
+import { FONT, LOGIN_BG } from '@/config/theme';
 
-const LOGIN_BG = '#0062CE';
 const LOGO = require('../../assets/images/splash-icon.png');
 
 export default function LoginScreen() {
@@ -113,7 +112,7 @@ const styles = StyleSheet.create({
   logo: { width: 148, height: 148, marginBottom: 8 },
   title: { ...fontFamily, color: '#FFFFFF', fontSize: 32, fontWeight: '700', textAlign: 'center' },
   subtitle: { ...fontFamily, color: 'rgba(255,255,255,0.92)', fontSize: 17, textAlign: 'center' },
-  actions: { gap: 14, paddingBottom: 8 },
+  actions: { gap: 14, paddingBottom: 8, width: '100%', maxWidth: 400, alignSelf: 'center' },
   error: { ...fontFamily, color: '#FFFFFF', fontSize: 15, textAlign: 'center' },
   hint: { ...fontFamily, color: '#FFFFFF', fontSize: 15, textAlign: 'center' },
   footer: { ...fontFamily, color: 'rgba(255,255,255,0.92)', fontSize: 13, textAlign: 'center' },

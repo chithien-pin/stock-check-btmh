@@ -58,10 +58,10 @@ App **không tạo tab dữ liệu riêng**. Mỗi đợt kiểm kê ghi thẳng
 
 - **Không thêm cột mới.** Ảnh được gắn làm **link trên ô Mã hàng** (bấm vào mã để mở ảnh). Người kiểm, thời gian, số cân gốc, thiết bị, đợt và ghi chú nằm trong **ghi chú (note) của ô Mã hàng**; dòng `ID: …` trong note là khóa để gửi lại/sửa/xóa không tạo trùng, **đừng xóa note này**.
 - Mã hàng được ghi dạng văn bản để giữ số 0 đầu; khi tìm, mã số có/không có số 0 đầu vẫn khớp.
-- Một mã có nhiều dòng (nhiều chiếc cùng mã): mỗi lần kiểm điền vào dòng chưa kiểm tiếp theo của mã đó; hết dòng thì chèn dòng mới ngay dưới dòng cuối của mã đó.
-- **Tra tab `Data` khi quét:** mã chưa có trong biên bản sẽ được tìm trong tab `Data`, theo cột "Mã hàng" hoặc "Mã vạch"/"Mã vạch cũ". Tiêu đề được dò tự động trong 30 hàng đầu; đổi tên tab bằng Script Property `DATA_TAB`. Nếu thấy, Apps Script điền ngay một dòng vào biên bản: Nhóm hàng = "Tên nhóm lớn", Mã hàng, Tên hàng, SL sổ sách = "SL C.Kỳ", TL sổ sách = "TT.Lượng" (chỉ). Dòng này nằm ngay dưới dòng cuối cùng cùng nhóm hàng, hoặc ở dòng trống đầu tiên. Kết quả cân và chụp sau đó được ghi vào đúng dòng này. Mã quét lúc offline thì được tra Data khi đồng bộ.
+- Một mã có nhiều dòng (nhiều chiếc cùng mã): mỗi lần kiểm điền vào dòng chưa kiểm tiếp theo của mã đó; hết dòng thì ghi vào dòng trống đầu tiên, hết dòng trống mới chèn dòng mới.
+- **Tra tab `Data` khi quét:** mã chưa có trong biên bản sẽ được tìm trong tab `Data`, theo cột "Mã hàng" hoặc "Mã vạch"/"Mã vạch cũ". Tiêu đề được dò tự động trong 30 hàng đầu; đổi tên tab bằng Script Property `DATA_TAB`. Nếu thấy, Apps Script điền ngay một dòng vào biên bản: Nhóm hàng = "Tên nhóm lớn", Mã hàng, Tên hàng, SL sổ sách = "SL C.Kỳ", TL sổ sách = "TT.Lượng" (chỉ). Dòng này là dòng trống đầu tiên từ trên xuống, kể cả dòng phía trên vừa bị xóa. Kết quả cân và chụp sau đó được ghi vào đúng dòng này. Mã quét lúc offline thì được tra Data khi đồng bộ.
 - Ô có công thức (ví dụ Chênh lệch `=E-G`, `=F-H`) không bị ghi đè hay xóa; dòng chèn mới được chép công thức từ dòng phía trên.
-- Mã không có trong cả biên bản lẫn `Data`: app hỏi người kiểm; nếu đồng ý, dòng mới được **chèn ngay dưới dòng cuối cùng có cùng Nhóm hàng** (cột B, so không phân biệt hoa thường/khoảng trắng). Nếu form để trống Nhóm hàng, Apps Script lấy nhóm của mã giống nhất (tiền tố chung dài nhất) và điền luôn cột B. Ngay dưới nhóm có dòng trống thì dùng dòng đó; nếu phải chèn giữa danh sách, STT các dòng phía sau được cộng 1 (ô STT là công thức thì giữ nguyên). Không xác định được nhóm thì ghi vào dòng trống đầu tiên (kể cả dòng đã đánh STT sẵn, giữ STT đó) hoặc chèn ngay trên `Tổng cộng`. Note có thêm `(Dòng do app thêm)`.
+- Mã không có trong cả biên bản lẫn `Data`: app hỏi người kiểm; nếu đồng ý, kết quả được ghi vào **dòng trống đầu tiên** (kể cả dòng đã đánh STT sẵn, giữ STT đó). Nếu form để trống Nhóm hàng, Apps Script lấy nhóm của mã giống nhất (tiền tố chung dài nhất) và điền luôn cột B. Hết dòng trống thì chèn dòng mới ngay trên `Tổng cộng`, hoặc ngay dưới dòng cùng nhóm nếu xác định được nhóm; STT các dòng phía sau được cộng 1 (ô STT là công thức thì giữ nguyên). Note có thêm `(Dòng do app thêm)`.
 - Xóa bản ghi trên dòng do app thêm: dòng chèn giữa danh sách bị xóa hẳn và STT phía sau trừ lại 1; dòng ở cuối danh sách chỉ xóa nội dung, giữ STT.
 - Tab `NhanVien` (`ten, pin_hash, vai_tro, hoat_dong, email`) dùng cho đăng nhập Google. Cột `email` khớp tài khoản Google với nhân viên. Các tab `SanPham`, `KiemKe`, `BB …` của phiên bản cũ không còn dùng, có thể xóa tay.
 
@@ -95,7 +95,11 @@ App gửi `POST` JSON (`Content-Type: text/plain;charset=utf-8` để tránh pre
 2. Thêm Script Property `GOOGLE_CLIENT_IDS`: các client ID, cách nhau dấu phẩy. Phải **Deploy lại** Apps Script sau khi dán `Code.gs` mới.
 3. Chạy **Thiết lập (tab NhanVien)** để thêm cột `email`, rồi menu **Gắn email Google cho nhân viên**.
 4. Điền `GOOGLE_WEB_CLIENT_ID` (và iOS/Android nếu có) vào `.env` / Vercel, rồi build lại.
-5. Redirect URI: bản web dùng origin hiện tại (ví dụ `http://localhost:8081`); bản native dùng `vn.btmh.stockcheck:/oauthredirect`. Thêm đúng URI đó vào OAuth client.
+5. Trên OAuth client loại **Web**, thêm đúng các URI sau (không thêm dấu `/` ở cuối):
+   - Authorized JavaScript origins: `http://localhost:8081` và `https://stock-check-btmh.vercel.app`
+   - Authorized redirect URIs: `http://localhost:8081` và `https://stock-check-btmh.vercel.app`
+   - Bản native dùng `vn.btmh.stockcheck:/oauthredirect`.
+   Mỗi domain Vercel khác (preview hoặc domain riêng) cũng phải thêm y như vậy.
 
 App chỉ đăng nhập bằng Google. Email Google phải khớp cột `email` trên tab `NhanVien`.
 

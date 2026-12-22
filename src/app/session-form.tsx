@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { AppText, Banner, Button, Chip, ChipRow, Field, Screen, SectionTitle } from '@/components/ui';
 import { useToast } from '@/components/Toast';
+import { DEFAULTS } from '@/config/appConfig';
 import { sheetsApi } from '@/services/api';
 import { retargetSessionTab } from '@/services/outboxOps';
 import type { SheetTab } from '@/services/sheetsApi';
@@ -41,7 +42,7 @@ export default function SessionFormScreen() {
     defaultValues: {
       ten: editing?.ten ?? `Kiểm kê ${formatDateVi(today)}`,
       ngay: editing?.ngay ?? today,
-      kho_quay: editing?.kho_quay ?? '',
+      kho_quay: editing?.kho_quay ?? DEFAULTS.khoQuay,
       tab: editing?.tab ?? '',
     },
   });

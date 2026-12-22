@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraPermissionGate } from '@/components/CameraPermissionGate';
 import { AppText, Button, IconButton } from '@/components/ui';
 import { SPACING } from '@/config/theme';
+import { useDesktopLayout } from '@/hooks/useDesktopLayout';
 import { compressAndStoreImage, deleteImageFile } from '@/services/imageService';
 import { useDraftStore } from '@/store/draftStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -17,6 +18,7 @@ import { showDialog } from '@/utils/dialog';
 
 export default function CaptureScreen() {
   const insets = useSafeAreaInsets();
+  const desktop = useDesktopLayout();
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
   const recordId = useDraftStore((s) => s.recordId);
@@ -102,11 +104,12 @@ export default function CaptureScreen() {
           onCameraReady={() => setReady(true)}
         />
         <View style={[styles.topBar, { paddingTop: insets.top + SPACING.sm }]}>
-          <IconButton icon="close" label="Đóng camera" onPress={close} />
+          <IconButton icon="close" label="Đóng camera" tone="overlay" onPress={close} />
           <IconButton
             icon={torch ? 'flash' : 'flash-outline'}
             label={torch ? 'Tắt đèn flash' : 'Bật đèn flash'}
             active={torch}
+            tone="overlay"
             onPress={() => setTorch((v) => !v)}
           />
         </View>
@@ -125,8 +128,8 @@ export default function CaptureScreen() {
         </View>
       </CameraPermissionGate>
       {permission && !permission.granted ? (
-        <View style={[styles.closeFallback, { paddingBottom: insets.bottom + SPACING.lg }]}>
-          <Button title="Đóng" variant="secondary" onPress={close} />
+        <View style={[styles.closeFallback, desktop && styles.closeFallbackDesktop, { paddingBottom: insets.bottom + SPACING.lg }]}>
+          <Button title="Đóng" variant="secondary" style={desktop ? styles.closeFallbackButtonDesktop : undefined} onPress={close} />
         </View>
       ) : null}
     </View>
@@ -178,4 +181,6 @@ const styles = StyleSheet.create({
   },
   previewHint: { color: '#FFFFFF', textAlign: 'center' },
   closeFallback: { padding: SPACING.lg },
+  closeFallbackDesktop: { alignItems: 'center' },
+  closeFallbackButtonDesktop: { alignSelf: 'center' },
 });

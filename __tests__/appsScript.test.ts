@@ -174,53 +174,74 @@ describe('Apps Script Code.gs: ghi thẳng vào tab biên bản mẫu', () => {
     expect(h.call('saveCountRecord', record({ id: 'a3', product_code: 'XYZ-005', ...free })).data.row).toBe(21);
   });
 
-  it('mã mới được chèn ngay dưới dòng cuối cùng Nhóm hàng và đánh lại STT phía sau', () => {
+  it('mã mới điền vào dòng trống đầu tiên, không chèn giữa danh sách khi vẫn còn dòng trống', () => {
     const h = createHarness();
     const sheet = buildTemplate(h, TAB, ITEMS, 2, 2);
     // 15 PY (1), 16 BST (2), 17 Nhẫn (3), 18 BST (4), 19 BST (5), 20-21 STT 6-7, 22-23 trống, 24 Tổng cộng
     const res = h.call('saveCountRecord', record({
       id: 'g1', product_code: 'PYNHV10CZH-700001-001', ten_san_pham: 'Nhẫn ý', nhom_hang: 'trang sức  phong cách Ý', allow_append: true,
     }));
-    expect(res.data).toMatchObject({ row: 16, appended: true });
-    expect([1, 2, 3, 4].map((c) => at(sheet, 16, c))).toEqual([2, 'trang sức  phong cách Ý', 'PYNHV10CZH-700001-001', 'Nhẫn ý']);
-    expect([17, 18, 19, 20, 21, 22].map((r) => at(sheet, r, 1))).toEqual([3, 4, 5, 6, 7, 8]);
-    expect(at(sheet, 17, 3)).toBe('BTBTV10KDH-511001-045');
-    expect(at(sheet, 25, 1)).toBe('Tổng cộng');
-    // dòng có sẵn vẫn tìm đúng sau khi bị đẩy xuống
-    expect(h.call('saveCountRecord', record({ id: 'g2' })).data).toMatchObject({ row: 17, appended: false });
-
-    // xóa dòng chèn giữa danh sách: bỏ hẳn dòng, STT trở lại như cũ
-    expect(h.call('deleteCountRecord', { id: 'g1', tab: TAB }).data.deleted).toBe(true);
-    expect([15, 16, 17, 18, 19, 20, 21].map((r) => at(sheet, r, 1))).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(res.data).toMatchObject({ row: 20, appended: true });
+    expect([1, 2, 3, 4].map((c) => at(sheet, 20, c))).toEqual([6, 'trang sức  phong cách Ý', 'PYNHV10CZH-700001-001', 'Nhẫn ý']);
     expect(at(sheet, 16, 3)).toBe('BTBTV10KDH-511001-045');
-    expect(sheet.notes.get('16:3')).toContain('ID: g2');
     expect(at(sheet, 24, 1)).toBe('Tổng cộng');
+    expect(h.call('saveCountRecord', record({ id: 'g2' })).data).toMatchObject({ row: 16, appended: false });
+
+    expect(h.call('deleteCountRecord', { id: 'g1', tab: TAB }).data.deleted).toBe(true);
+    expect(at(sheet, 20, 1)).toBe(6);
+    expect(at(sheet, 20, 3)).toBe('');
+    expect(h.call('saveCountRecord', record({
+      id: 'g4', product_code: 'PYNHV10CZH-700001-002', ten_san_pham: 'Nhẫn ý 2', nhom_hang: 'trang sức  phong cách Ý', allow_append: true,
+    })).data.row).toBe(20);
+  });
+
+  it('dòng phía trên bị xóa thì lần ghi sau lấp lại dòng trống đầu tiên, không nhảy STT', () => {
+    const h = createHarness();
+    const sheet = buildTemplate(h, TAB, [], 2, 8);
+    const saveNew = (id: string, code: string) =>
+      h.call('saveCountRecord', record({ id, product_code: code, ten_san_pham: 'Nhẫn', nhom_hang: 'Nhẫn', allow_append: true }));
+
+    expect(saveNew('h1', 'HOLE-001').data.row).toBe(15);
+    expect(saveNew('h2', 'HOLE-002').data.row).toBe(16);
+    expect(saveNew('h3', 'HOLE-003').data.row).toBe(17);
+    expect(at(sheet, 17, 1)).toBe(3);
+
+    // giả lập xóa tay hai dòng đầu: xóa nội dung nhưng để sót note
+    sheet.getRange(15, 2, 2, 18).clearContent();
+    sheet.getRange(16, 2, 1, 18).clearContent();
+    expect(saveNew('h4', 'HOLE-004').data).toMatchObject({ row: 15, appended: true });
+    expect([1, 3].map((c) => at(sheet, 15, c))).toEqual([1, 'HOLE-004']);
+    expect(sheet.notes.get('15:3')).toContain('ID: h4');
+    expect(at(sheet, 16, 3)).toBe('');
+    expect(saveNew('h5', 'HOLE-005').data.row).toBe(16);
   });
 
   it('không nhập Nhóm hàng thì suy ra từ mã giống nhất và điền luôn cột Nhóm hàng', () => {
     const { h, sheet } = setup();
     const res = h.call('saveCountRecord', record({ id: 'g3', product_code: 'BTNHV10KDH-700002-001', nhom_hang: '', allow_append: true }));
-    // dòng cuối nhóm "Bộ sưu tập" là 19, ngay dưới là dòng trống -> dùng luôn, không chèn
+    // dòng trống đầu tiên sau danh sách mẫu
     expect(res.data.row).toBe(20);
     expect([1, 2].map((c) => at(sheet, 20, c))).toEqual([6, 'Bộ sưu tập']);
     expect(at(sheet, 23, 1)).toBe('Tổng cộng');
   });
 
-  it('đếm thêm một mã đã kiểm hết: dòng mới nằm ngay dưới dòng của mã đó', () => {
+  it('đếm thêm một mã đã kiểm hết: ghi vào dòng trống đầu tiên, không chèn giữa danh sách', () => {
     const { h, sheet } = setup();
     h.call('saveCountRecord', record({ id: 'p1', product_code: 'PYLTV10CZH-509007-003' }));
     const res = h.call('saveCountRecord', record({ id: 'p2', product_code: 'PYLTV10CZH-509007-003' }));
-    expect(res.data).toMatchObject({ row: 16, appended: true });
-    expect([1, 3].map((c) => at(sheet, 16, c))).toEqual([2, 'PYLTV10CZH-509007-003']);
-    expect(at(sheet, 17, 1)).toBe(3);
+    expect(res.data).toMatchObject({ row: 20, appended: true });
+    expect([1, 3].map((c) => at(sheet, 20, c))).toEqual([6, 'PYLTV10CZH-509007-003']);
+    expect(at(sheet, 16, 3)).toBe('BTBTV10KDH-511001-045');
   });
 
-  it('STT dạng công thức không bị ghi đè khi đánh lại số', () => {
-    const { h, sheet } = setup();
+  it('STT dạng công thức không bị ghi đè khi hết dòng trống phải chèn dòng mới', () => {
+    const h = createHarness();
+    const sheet = buildTemplate(h, TAB, ITEMS, 0);
     sheet.getRange(18, 1).setFormula('=A17+1');
     h.call('saveCountRecord', record({ id: 'f1', product_code: 'PYNEW-1', nhom_hang: 'Trang sức phong cách ý', allow_append: true }));
     expect(sheet.formulas.get('19:1')).toBe('=A17+1');
-    expect(at(sheet, 18, 1)).toBe(4);
+    expect(at(sheet, 16, 1)).toBe(2);
+    expect(at(sheet, 16, 3)).toBe('PYNEW-1');
   });
 
   it('hết dòng trống thì chèn dòng mới ngay trên "Tổng cộng"', () => {
@@ -457,15 +478,15 @@ describe('Tra tab Data khi quét rồi điền vào biên bản', () => {
     expect([2, 4, 7, 8].map((c) => at(sheet, 15, c))).toEqual(['Trang sức Vàng 24K không đá', 'Nhẫn hoa', 2, 1.5]);
   });
 
-  it('sản phẩm cùng Nhóm hàng được xếp liền nhau', () => {
+  it('mã mới từ Data điền lần lượt vào dòng trống tiếp theo, không chèn giữa các dòng đã có', () => {
     const { h, sheet } = setupBB();
     h.call('findByCode', { product_code: '24BTV49KD0-208020-0016', tab: BB }); // 24K -> 15
     h.call('findByCode', { product_code: 'PYN1V10CZH-510077-024', tab: BB }); // PY -> 16
-    const third = h.call('findByCode', { product_code: '24N1V49KD0-607039-008', tab: BB }).data; // 24K -> chèn 16
-    expect(third.filledRow).toBe(16);
-    expect([15, 16, 17].map((r) => at(sheet, r, 3))).toEqual(['24BTV49KD0-208020-0016', '24N1V49KD0-607039-008', 'PYN1V10CZH-510077-024']);
+    const third = h.call('findByCode', { product_code: '24N1V49KD0-607039-008', tab: BB }).data; // 24K -> 17
+    expect(third.filledRow).toBe(17);
+    expect([15, 16, 17].map((r) => at(sheet, r, 3))).toEqual(['24BTV49KD0-208020-0016', 'PYN1V10CZH-510077-024', '24N1V49KD0-607039-008']);
     expect([15, 16, 17, 18].map((r) => at(sheet, r, 1))).toEqual([1, 2, 3, 4]);
-    expect(sheet.formulas.has('16:9')).toBe(true); // công thức Chênh lệch được chép từ dòng trên
+    expect(sheet.formulas.has('17:9')).toBe(true);
   });
 
   it('không có trong biên bản lẫn Data: báo không tìm thấy, không ghi gì', () => {

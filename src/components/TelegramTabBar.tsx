@@ -159,6 +159,9 @@ const styles = StyleSheet.create({
   },
   bar: {
     height: BAR_HEIGHT,
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
     borderRadius: BAR_RADIUS,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,

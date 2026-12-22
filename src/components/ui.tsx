@@ -20,8 +20,9 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { FONT, RADIUS, SPACING, TOUCH_MIN, TOUCH_TARGET } from '@/config/theme';
+import { DESKTOP_CONTENT_MAX, FONT, RADIUS, SPACING, TOUCH_MIN, TOUCH_TARGET } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
+import { useDesktopLayout } from '@/hooks/useDesktopLayout';
 import { useTabBarInset } from '@/hooks/useTabBarInset';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -56,13 +57,18 @@ export function Screen({
 }: ScreenProps) {
   const colors = useColors();
   const tabInset = useTabBarInset();
+  const desktop = useDesktopLayout();
   const safeEdges = tabInset > 0 ? edges.filter((edge) => edge !== 'bottom') : edges;
+  const desktopContent = desktop ? styles.desktopContent : null;
+  const desktopFooter =
+    desktop && footer ? <View style={styles.desktopFooter}>{footer}</View> : null;
   const body = scroll ? (
     <ScrollView
       style={styles.flex}
       contentContainerStyle={[
         padded && styles.padded,
         styles.scrollContent,
+        desktopContent,
         tabInset > 0 ? { paddingBottom: SPACING.xxl + tabInset } : null,
         contentStyle,
       ]}
@@ -71,18 +77,20 @@ export function Screen({
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={refreshControl}>
       {children}
+      {desktopFooter}
     </ScrollView>
   ) : (
-    <View style={[styles.flex, padded && styles.padded, tabInset > 0 ? { paddingBottom: tabInset } : null, contentStyle]}>
+    <View style={[styles.flex, padded && styles.padded, desktopContent, tabInset > 0 ? { paddingBottom: tabInset } : null, contentStyle]}>
       {children}
+      {desktopFooter}
     </View>
   );
 
   return (
-    <SafeAreaView edges={safeEdges} style={[styles.flex, { backgroundColor: colors.background }, style]}>
+    <SafeAreaView edges={safeEdges} style={[styles.flex, { backgroundColor: desktop ? colors.card : colors.background }, style]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {body}
-        {footer ? (
+        {!desktop && footer ? (
           <View style={[styles.footer, { backgroundColor: colors.background, borderTopColor: colors.separator }]}>
             {footer}
           </View>
@@ -174,7 +182,18 @@ export function LargeTitle({ children, subtitle }: { children: ReactNode; subtit
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const colors = useColors();
-  return <View style={[styles.card, { backgroundColor: colors.card }, style]}>{children}</View>;
+  const desktop = useDesktopLayout();
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: colors.card },
+        desktop ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border } : null,
+        style,
+      ]}>
+      {children}
+    </View>
+  );
 }
 
 export function ListGroup({
@@ -187,11 +206,17 @@ export function ListGroup({
   footer?: string;
 }) {
   const colors = useColors();
+  const desktop = useDesktopLayout();
   const items = Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.listGroupWrap}>
       {header ? <SectionTitle>{header}</SectionTitle> : null}
-      <View style={[styles.listGroup, { backgroundColor: colors.card }]}>
+      <View
+        style={[
+          styles.listGroup,
+          { backgroundColor: colors.card },
+          desktop ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border } : null,
+        ]}>
         {items.map((child, index) => (
           <View key={isValidElement(child) && child.key != null ? String(child.key) : index}>
             {index > 0 ? <View style={[styles.separator, { backgroundColor: colors.separator }]} /> : null}
@@ -353,6 +378,7 @@ export function Button({
   accessibilityLabel,
 }: ButtonProps) {
   const colors = useColors();
+  const desktop = useDesktopLayout();
   const inactive = disabled || loading;
   const palette = {
     primary: { bg: colors.primaryFill, fg: colors.onPrimary },
@@ -372,6 +398,7 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         compact && styles.buttonCompact,
+        desktop && styles.buttonDesktop,
         { backgroundColor: palette.bg, opacity: inactive ? 0.4 : pressed ? 0.72 : 1 },
         style,
       ]}>
@@ -383,7 +410,7 @@ export function Button({
           {!leading && icon ? (
             <Ionicons name={icon} size={compact ? 18 : 20} color={palette.fg} style={styles.buttonIcon} />
           ) : null}
-          <Text style={[styles.buttonText, compact && styles.buttonTextCompact, fontFamily, { color: palette.fg }]}>
+          <Text style={[styles.buttonText, (compact || desktop) && styles.buttonTextCompact, fontFamily, { color: palette.fg }]}>
             {title}
           </Text>
         </>
@@ -398,6 +425,7 @@ export function IconButton({
   label,
   active,
   size = 22,
+  tone = 'default',
   style,
 }: {
   icon: IconName;
@@ -405,9 +433,11 @@ export function IconButton({
   label: string;
   active?: boolean;
   size?: number;
+  tone?: 'default' | 'overlay';
   style?: StyleProp<ViewStyle>;
 }) {
   const colors = useColors();
+  const overlay = tone === 'overlay';
   return (
     <Pressable
       accessibilityRole="button"
@@ -416,10 +446,13 @@ export function IconButton({
       hitSlop={8}
       style={({ pressed }) => [
         styles.iconButton,
-        { backgroundColor: active ? colors.primaryFill : colors.fill, opacity: pressed ? 0.7 : 1 },
+        {
+          backgroundColor: active ? colors.primaryFill : overlay ? '#FFFFFF' : colors.fill,
+          opacity: pressed ? 0.7 : 1,
+        },
         style,
       ]}>
-      <Ionicons name={icon} size={size} color={active ? colors.onPrimary : colors.text} />
+      <Ionicons name={icon} size={size} color={active ? colors.onPrimary : overlay ? '#1C1C1E' : colors.text} />
     </Pressable>
   );
 }
@@ -590,8 +623,9 @@ export function Spacer({ size = SPACING.md }: { size?: number }) {
 
 export function LoadingView({ message }: { message?: string }) {
   const colors = useColors();
+  const desktop = useDesktopLayout();
   return (
-    <View style={[styles.center, { backgroundColor: colors.background }]}>
+    <View style={[styles.center, { backgroundColor: desktop ? colors.card : colors.background }]}>
       <ActivityIndicator size="large" color={colors.primary} />
       {message ? (
         <AppText muted style={styles.centerText}>
@@ -614,6 +648,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   const colors = useColors();
+  const desktop = useDesktopLayout();
   return (
     <View style={styles.center}>
       <Ionicons name={icon} size={48} color={colors.textMuted} />
@@ -625,7 +660,7 @@ export function EmptyState({
           {message}
         </AppText>
       ) : null}
-      {action ? <View style={styles.emptyAction}>{action}</View> : null}
+      {action ? <View style={[styles.emptyAction, desktop && styles.emptyActionDesktop]}>{action}</View> : null}
     </View>
   );
 }
@@ -661,8 +696,10 @@ const textStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   padded: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm },
+  desktopContent: { width: '100%', maxWidth: DESKTOP_CONTENT_MAX, alignSelf: 'center', paddingHorizontal: SPACING.xl },
   scrollContent: { gap: SPACING.lg, paddingBottom: SPACING.xxl },
   footer: { padding: SPACING.lg, borderTopWidth: StyleSheet.hairlineWidth, gap: SPACING.sm },
+  desktopFooter: { alignItems: 'flex-start', paddingTop: SPACING.sm, gap: SPACING.sm },
   sectionTitle: { marginTop: SPACING.xs, marginBottom: 6, marginLeft: 4, letterSpacing: 0.4 },
   largeTitle: { gap: 4, paddingTop: SPACING.sm, paddingBottom: SPACING.xs },
   largeSubtitle: { fontSize: 17 },
@@ -708,6 +745,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   buttonCompact: { minHeight: TOUCH_TARGET, paddingHorizontal: SPACING.lg, borderRadius: RADIUS.md },
+  buttonDesktop: { minHeight: 40, paddingHorizontal: SPACING.lg, borderRadius: RADIUS.md, alignSelf: 'flex-start' },
   buttonIcon: { marginRight: 6 },
   buttonText: { fontSize: 17, fontWeight: '600' },
   buttonTextCompact: { fontSize: 15 },
@@ -759,6 +797,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: SPACING.md },
   centerText: { textAlign: 'center' },
   emptyAction: { marginTop: SPACING.md, alignSelf: 'stretch' },
+  emptyActionDesktop: { alignSelf: 'center', alignItems: 'center' },
   kv: { flexDirection: 'row', gap: SPACING.md, alignItems: 'flex-start' },
   kvLabel: { width: 110 },
   kvValue: { flex: 1, textAlign: 'right' },

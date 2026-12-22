@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FONT, SPACING } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
+import { useDesktopLayout } from '@/hooks/useDesktopLayout';
 
 type ToastKind = 'success' | 'error' | 'info';
 
@@ -42,6 +43,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const counter = useRef(0);
   const insets = useSafeAreaInsets();
   const colors = useColors();
+  const desktop = useDesktopLayout();
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
@@ -96,7 +98,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {message ? (
         <Animated.View
           pointerEvents="none"
-          style={[styles.wrap, { bottom: insets.bottom + 108, opacity }]}
+          style={[styles.wrap, { bottom: desktop ? 24 : insets.bottom + 108, opacity }]}
           accessibilityLiveRegion="polite">
           <View style={[styles.toast, { backgroundColor: background, borderColor: colors.separator }]}>
             <Ionicons name={icon} size={20} color={iconColor} />

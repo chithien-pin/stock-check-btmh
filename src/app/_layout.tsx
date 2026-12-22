@@ -8,9 +8,11 @@ import { DialogHost } from '@/components/DialogHost';
 import { SyncProvider } from '@/components/SyncProvider';
 import { ToastProvider } from '@/components/Toast';
 import { EmptyState } from '@/components/ui';
+import { WebAppFrame } from '@/components/WebAppFrame';
 import { useAppReady } from '@/hooks/useAppReady';
 import { FONT } from '@/config/theme';
 import { useColors, useIsDark } from '@/hooks/useColors';
+import { useDesktopLayout } from '@/hooks/useDesktopLayout';
 import { useAuthStore } from '@/store/authStore';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -19,6 +21,7 @@ WebBrowser.maybeCompleteAuthSession();
 function RootNavigator() {
   const colors = useColors();
   const isDark = useIsDark();
+  const desktop = useDesktopLayout();
   const user = useAuthStore((s) => s.currentUser);
 
   const navTheme = useMemo(() => {
@@ -41,12 +44,12 @@ function RootNavigator() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.background },
+          headerStyle: { backgroundColor: desktop ? colors.card : colors.background },
           headerTintColor: colors.primary,
           headerTitleStyle: { fontWeight: '600', color: colors.text, fontFamily: FONT },
           headerShadowVisible: false,
           headerLargeTitleEnabled: true,
-          contentStyle: { backgroundColor: colors.background },
+          contentStyle: { backgroundColor: desktop ? colors.card : colors.background },
           headerBackTitle: 'Quay lại',
         }}>
         <Stack.Protected guard={Boolean(user)}>
@@ -78,21 +81,25 @@ export default function RootLayout() {
 
   if (error) {
     return (
-      <EmptyState
-        icon="alert-circle-outline"
-        title="Không khởi tạo được dữ liệu"
-        message={`${error}. Hãy tắt hẳn app và mở lại.`}
-      />
+      <WebAppFrame>
+        <EmptyState
+          icon="alert-circle-outline"
+          title="Không khởi tạo được dữ liệu"
+          message={`${error}. Hãy tắt hẳn app và mở lại.`}
+        />
+      </WebAppFrame>
     );
   }
   if (!ready) return null;
 
   return (
-    <ToastProvider>
-      <SyncProvider>
-        <RootNavigator />
-        <DialogHost />
-      </SyncProvider>
-    </ToastProvider>
+    <WebAppFrame>
+      <ToastProvider>
+        <SyncProvider>
+          <RootNavigator />
+          <DialogHost />
+        </SyncProvider>
+      </ToastProvider>
+    </WebAppFrame>
   );
 }
