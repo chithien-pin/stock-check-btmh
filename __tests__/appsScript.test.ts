@@ -314,6 +314,70 @@ describe('Apps Script Code.gs: ghi thẳng vào tab biên bản mẫu', () => {
     expect(res.data.employees.map((e: { ten: string }) => e.ten)).toEqual(['An']);
   });
 
+  it('loginWithGoogle khớp email đã xác minh với nhân viên', () => {
+    const h = createHarness({
+      PIN_SALT: 'salt123',
+      GOOGLE_CLIENT_IDS: 'web-client.apps.googleusercontent.com',
+    });
+    const sheet = h.spreadsheet.insertSheet('NhanVien');
+    sheet.getRange(1, 1, 2, 5).setValues([
+      ['ten', 'pin_hash', 'vai_tro', 'hoat_dong', 'email'],
+      ['An', 'abc', 'kiem_ke', 'TRUE', 'An@BaoTin.vn'],
+    ]);
+    (h.context as Record<string, unknown>).UrlFetchApp = {
+      fetch: () => ({
+        getResponseCode: () => 200,
+        getContentText: () =>
+          JSON.stringify({
+            iss: 'https://accounts.google.com',
+            aud: 'web-client.apps.googleusercontent.com',
+            email: 'an@baotin.vn',
+            email_verified: 'true',
+            name: 'An Nguyen',
+          }),
+      }),
+    };
+    const res = h.call('loginWithGoogle', { id_token: 'good-token' });
+    expect(res.ok).toBe(true);
+    expect(res.data).toMatchObject({ ten: 'An', email: 'an@baotin.vn' });
+  });
+
+  it('loginWithGoogle từ chối email chưa gắn nhân viên hoặc token sai audience', () => {
+    const h = createHarness({ GOOGLE_CLIENT_IDS: 'web-client.apps.googleusercontent.com' });
+    const sheet = h.spreadsheet.insertSheet('NhanVien');
+    sheet.getRange(1, 1, 2, 5).setValues([
+      ['ten', 'pin_hash', 'vai_tro', 'hoat_dong', 'email'],
+      ['An', 'abc', 'kiem_ke', 'TRUE', 'an@baotin.vn'],
+    ]);
+    (h.context as Record<string, unknown>).UrlFetchApp = {
+      fetch: () => ({
+        getResponseCode: () => 200,
+        getContentText: () =>
+          JSON.stringify({
+            iss: 'https://accounts.google.com',
+            aud: 'other-client.apps.googleusercontent.com',
+            email: 'an@baotin.vn',
+            email_verified: true,
+          }),
+      }),
+    };
+    expect(h.call('loginWithGoogle', { id_token: 'bad-aud' }).error?.code).toBe('AUTH');
+
+    (h.context as Record<string, unknown>).UrlFetchApp = {
+      fetch: () => ({
+        getResponseCode: () => 200,
+        getContentText: () =>
+          JSON.stringify({
+            iss: 'https://accounts.google.com',
+            aud: 'web-client.apps.googleusercontent.com',
+            email: 'khac@baotin.vn',
+            email_verified: true,
+          }),
+      }),
+    };
+    expect(h.call('loginWithGoogle', { id_token: 'unknown-email' }).error?.message).toMatch(/chưa được gắn/);
+  });
+
   it('hashPin_ trong Apps Script khớp với chuỗi băm của app', () => {
     const h = createHarness();
     const hashPin = (h.context as unknown as { hashPin_: (s: string, n: string, p: string) => string }).hashPin_;

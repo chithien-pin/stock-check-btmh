@@ -21,6 +21,8 @@ export default function SettingsScreen() {
   const toast = useToast();
   const s = useSettingsStore();
   const currentUser = useAuthStore((a) => a.currentUser);
+  const currentEmail = useAuthStore((a) => a.currentEmail);
+  const loginMethod = useAuthStore((a) => a.loginMethod);
   const logout = useAuthStore((a) => a.logout);
   const setEmployees = useAuthStore((a) => a.setEmployees);
   const sessions = useSessionStore((x) => x.sessions);
@@ -111,7 +113,11 @@ export default function SettingsScreen() {
       </ListGroup>
 
       <ListGroup header="Người kiểm kê">
-        <ListRow title="Đang đăng nhập" value={currentUser ?? '-'} />
+        <ListRow
+          title="Đang đăng nhập"
+          subtitle={loginMethod === 'google' ? currentEmail ?? 'Google' : undefined}
+          value={currentUser ?? '-'}
+        />
         <ListRow title={busy ? 'Đang tải...' : 'Tải lại danh sách nhân viên'} onPress={busy ? undefined : refreshEmployees} />
         <ListRow title="Đăng xuất" destructive onPress={doLogout} />
       </ListGroup>

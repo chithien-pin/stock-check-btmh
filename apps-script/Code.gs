@@ -18,6 +18,7 @@
  *     API_TOKEN        (bắt buộc)  token dài, app gửi trong body mỗi request
  *     DRIVE_FOLDER_ID  (bắt buộc cho ảnh) thư mục Drive chứa ảnh kiểm kê
  *     PIN_SALT         (đăng nhập PIN) chuỗi ngẫu nhiên để băm PIN nhân viên
+ *     GOOGLE_CLIENT_IDS (đăng nhập Google) các OAuth client ID, cách nhau dấu phẩy
  *     GEMINI_API_KEY   (tùy chọn) bật tính năng "Đọc số từ ảnh"
  *     GEMINI_MODEL     (tùy chọn) một hoặc nhiều model, cách nhau dấu phẩy, thử lần lượt khi model trước hết quota/lỗi
  *                      (mặc định gemini-2.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash-lite)
@@ -30,7 +31,7 @@
  * nên gửi lại cùng một bản ghi nhiều lần không tạo dòng trùng.
  */
 
-var VERSION = '2.3.0';
+var VERSION = '2.4.0';
 
 var CONFIG = {
   tabs: {
@@ -42,7 +43,8 @@ var CONFIG = {
       ten: 'ten',
       pin_hash: 'pin_hash',
       vai_tro: 'vai_tro',
-      hoat_dong: 'hoat_dong'
+      hoat_dong: 'hoat_dong',
+      email: 'email'
     }
   },
   textColumns: { employees: ['pin_hash'] },
@@ -135,6 +137,7 @@ var ACTIONS = {
   ping: ping_,
   listTabs: listTabs_,
   getEmployees: getEmployees_,
+  loginWithGoogle: loginWithGoogle_,
   findByCode: findByCode_,
   createProduct: noopProduct_,
   updateProduct: noopProduct_,
@@ -710,9 +713,68 @@ function getEmployees_() {
       return str_(o.ten).trim() !== '' && ['0', 'false', 'no', 'khong', 'không'].indexOf(active) < 0;
     })
     .map(function (o) {
-      return { ten: str_(o.ten).trim(), pin_hash: str_(o.pin_hash).trim(), vai_tro: str_(o.vai_tro) };
+      return {
+        ten: str_(o.ten).trim(),
+        pin_hash: str_(o.pin_hash).trim(),
+        vai_tro: str_(o.vai_tro),
+        email: str_(o.email).trim().toLowerCase()
+      };
     });
   return { employees: employees, salt: salt };
+}
+
+function googleClientIds_() {
+  return prop_('GOOGLE_CLIENT_IDS').split(',').map(function (id) { return id.trim(); }).filter(function (id) { return id; });
+}
+
+function verifyGoogleIdToken_(idToken) {
+  if (!idToken) throw err_('AUTH', 'Thiếu id_token Google.');
+  var allowed = googleClientIds_();
+  if (!allowed.length) throw err_('AUTH', 'Chưa cấu hình GOOGLE_CLIENT_IDS trong Script Properties.');
+  var res;
+  try {
+    res = UrlFetchApp.fetch(
+      'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken),
+      { muteHttpExceptions: true }
+    );
+  } catch (e) {
+    throw err_('AUTH', 'Không xác thực được tài khoản Google.');
+  }
+  if (res.getResponseCode() !== 200) throw err_('AUTH', 'Google từ chối phiên đăng nhập.');
+  var info;
+  try {
+    info = JSON.parse(res.getContentText() || '{}');
+  } catch (e) {
+    throw err_('AUTH', 'Phản hồi xác thực Google không hợp lệ.');
+  }
+  var iss = String(info.iss || '');
+  if (iss !== 'accounts.google.com' && iss !== 'https://accounts.google.com') {
+    throw err_('AUTH', 'Token Google không hợp lệ.');
+  }
+  if (allowed.indexOf(String(info.aud || '')) < 0) throw err_('AUTH', 'Token Google không dành cho app này.');
+  var verified = info.email_verified === true || String(info.email_verified) === 'true';
+  if (!verified) throw err_('AUTH', 'Email Google chưa được xác minh.');
+  var email = str_(info.email).trim().toLowerCase();
+  if (!email) throw err_('AUTH', 'Tài khoản Google không có email.');
+  return { email: email, name: str_(info.name).trim() };
+}
+
+/** Xác thực Google ID token rồi khớp email với tab NhanVien. */
+function loginWithGoogle_(payload) {
+  ensureColumns_('employees', true);
+  var google = verifyGoogleIdToken_(str_(payload.id_token).trim());
+  var employees = getEmployees_().employees;
+  var match = null;
+  for (var i = 0; i < employees.length; i++) {
+    if (employees[i].email && employees[i].email === google.email) {
+      match = employees[i];
+      break;
+    }
+  }
+  if (!match) {
+    throw err_('AUTH', 'Email ' + google.email + ' chưa được gắn với nhân viên. Thêm email vào tab NhanVien.');
+  }
+  return { ten: match.ten, email: google.email, vai_tro: match.vai_tro || '' };
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1270,6 +1332,7 @@ function onOpen() {
       .addItem('Thiết lập (tab NhanVien)', 'setup')
       .addItem('Khởi tạo token / thư mục ảnh', 'initProperties')
       .addItem('Đặt PIN nhân viên', 'setEmployeePin')
+      .addItem('Gắn email Google cho nhân viên', 'setEmployeeEmail')
       .addItem('Cập nhật tổng & kết luận cho tab đang mở', 'buildReportFromMenu')
       .addToUi();
   } catch (e) {
@@ -1355,6 +1418,30 @@ function setEmployeePin() {
     else appendObject_(t, cells);
   });
   alert_('Đã lưu PIN cho "' + name + '".');
+}
+
+/** Gắn email Google với nhân viên để đăng nhập bằng Google. */
+function setEmployeeEmail() {
+  var ui = SpreadsheetApp.getUi();
+  var nameRes = ui.prompt('Gắn email Google', 'Tên nhân viên (khớp cột ten):', ui.ButtonSet.OK_CANCEL);
+  if (nameRes.getSelectedButton() !== ui.Button.OK) return;
+  var name = nameRes.getResponseText().trim();
+  if (!name) return;
+  var emailRes = ui.prompt('Gắn email Google', 'Email Google của "' + name + '":', ui.ButtonSet.OK_CANCEL);
+  if (emailRes.getSelectedButton() !== ui.Button.OK) return;
+  var email = emailRes.getResponseText().trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    alert_('Email không hợp lệ.');
+    return;
+  }
+  withLock_(function () {
+    var t = ensureColumns_('employees', true);
+    var row = findRow_(t, 'ten', name, function (v) { return normalizeHeader_(v); });
+    var cells = { ten: name, email: email, hoat_dong: 'TRUE' };
+    if (row > 0) writeObject_(t, row, cells);
+    else appendObject_(t, cells);
+  });
+  alert_('Đã gắn ' + email + ' cho "' + name + '".');
 }
 
 function buildReportFromMenu() {

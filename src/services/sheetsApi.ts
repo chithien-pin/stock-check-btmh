@@ -43,6 +43,12 @@ export interface GetEmployeesResult {
   salt: string;
 }
 
+export interface GoogleLoginResult {
+  ten: string;
+  email: string;
+  vai_tro?: string;
+}
+
 export interface OcrResult {
   value: number | null;
   unit: WeightUnit | null;
@@ -149,6 +155,8 @@ export function createSheetsApi(deps: SheetsApiDeps) {
     ping: () => call<PingResult>('ping'),
 
     getEmployees: () => call<GetEmployeesResult>('getEmployees'),
+
+    loginWithGoogle: (idToken: string) => call<GoogleLoginResult>('loginWithGoogle', { id_token: idToken }),
 
     listTabs: () => call<{ tabs: SheetTab[] }>('listTabs'),
 

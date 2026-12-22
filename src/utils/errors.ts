@@ -52,7 +52,7 @@ export function userMessage(error: unknown): string {
       case 'timeout':
         return 'Máy chủ phản hồi quá lâu. Thử lại sau.';
       case 'auth':
-        return 'Token không đúng hoặc không có quyền. Kiểm tra lại token trong Cài đặt.';
+        return error.message || 'Token không đúng hoặc không có quyền. Kiểm tra lại token trong Cài đặt.';
       case 'bad_response':
         return 'Phản hồi không hợp lệ. Kiểm tra URL Web App và quyền truy cập "Anyone".';
       case 'locked':

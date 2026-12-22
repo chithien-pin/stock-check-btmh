@@ -86,6 +86,7 @@ export interface Employee {
   ten: string;
   pin_hash: string;
   vai_tro?: string;
+  email?: string;
 }
 
 /** Bản ghi kiểm kê đã có (trả về từ findByCode) để cảnh báo trùng trong đợt. */

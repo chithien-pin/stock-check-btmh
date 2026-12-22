@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo } from 'react';
 
 import { DialogHost } from '@/components/DialogHost';
@@ -13,6 +14,7 @@ import { useColors, useIsDark } from '@/hooks/useColors';
 import { useAuthStore } from '@/store/authStore';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+WebBrowser.maybeCompleteAuthSession();
 
 function RootNavigator() {
   const colors = useColors();

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { GoogleLoginButton } from '@/components/GoogleLoginButton';
 import { AppText, Banner, Button, Field, LargeTitle, ListGroup, ListRow, Screen } from '@/components/ui';
+import { isGoogleLoginConfigured } from '@/config/env';
 import { sheetsApi } from '@/services/api';
 import { hashPin } from '@/services/auth';
 import { useAuthStore } from '@/store/authStore';
@@ -23,6 +25,8 @@ export default function LoginScreen() {
   const [loadingList, setLoadingList] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const googleReady = isGoogleLoginConfigured();
+  const onGoogleError = useCallback((message: string) => setError(message || null), []);
 
   const hasEmployees = employees.length > 0;
 
@@ -81,7 +85,7 @@ export default function LoginScreen() {
       }
     }
     setInspectorName(name);
-    login(name);
+    login(name, { method: 'pin' });
   };
 
   return (
@@ -89,6 +93,20 @@ export default function LoginScreen() {
       edges={['top', 'left', 'right', 'bottom']}
       footer={<Button title="Đăng nhập" loading={busy} onPress={submit} />}>
       <LargeTitle subtitle="Bảo Tín Mạnh Hải · Vàng bạc đá quý">Kiểm kê hàng hóa</LargeTitle>
+
+      {googleReady ? (
+        <GoogleLoginButton disabled={busy} onError={onGoogleError} />
+      ) : (
+        <Banner tone="info" icon="logo-google">
+          Chưa cấu hình GOOGLE_WEB_CLIENT_ID. Vẫn đăng nhập được bằng tên và PIN.
+        </Banner>
+      )}
+
+      {error ? <AppText tone="danger">{error}</AppText> : null}
+
+      <AppText variant="footnote" muted style={styles.or}>
+        hoặc đăng nhập bằng tên nhân viên
+      </AppText>
 
       {hasEmployees ? (
         <ListGroup header="Chọn nhân viên">
@@ -116,7 +134,6 @@ export default function LoginScreen() {
             onChangeText={setManualName}
             autoCapitalize="words"
             onSubmitEditing={submit}
-            error={error ?? undefined}
           />
         </View>
       )}
@@ -130,10 +147,7 @@ export default function LoginScreen() {
           secureTextEntry
           maxLength={8}
           onSubmitEditing={submit}
-          error={error ?? undefined}
         />
-      ) : hasEmployees && error ? (
-        <AppText tone="danger">{error}</AppText>
       ) : null}
 
       {listError ? (
@@ -153,4 +167,5 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   block: { gap: 12 },
+  or: { textAlign: 'center' },
 });
