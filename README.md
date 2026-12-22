@@ -5,7 +5,7 @@ App React Native (Expo SDK 58, TypeScript strict, Expo Router) giúp nhân viên
 1. **Quét** mã vạch 1D / QR trên tem sản phẩm (hoặc nhập tay).
 2. **Tra cứu** sản phẩm ngay trong tab biên bản kiểm kê của đợt (ví dụ `kiemke1`). Mã không có trong danh sách thì app hỏi có thêm dòng mới hay bỏ qua.
 3. **Chụp ảnh** sản phẩm cùng màn hình cân, **nhập trọng lượng** (mặc định Chỉ; hỗ trợ g / chỉ / lượng), đánh giá **Đạt / Không đạt** theo 4 tiêu chí của biên bản (dấu đóng, tem/vỉ, mẫu/mã, ngoại quan).
-4. **Ghi thẳng** kết quả vào đúng dòng của mã hàng trong tab đó qua một Google Apps Script Web App (không có service account hay secret nào nằm trong app). Offline vẫn dùng được: dữ liệu và ảnh được xếp hàng đợi trên máy rồi tự đồng bộ.
+4. **Ghi thẳng** kết quả vào đúng dòng của mã hàng trong tab đó qua một Google Apps Script Web App. URL và token lấy từ biến môi trường lúc build. Offline vẫn dùng được: dữ liệu và ảnh được xếp hàng đợi trên máy rồi tự đồng bộ.
 5. Một lệnh **Cập nhật tổng & kết luận** điền dòng "Tổng cộng", câu kết luận và tên người kiểm vào chính tab đó.
 
 ```
@@ -83,7 +83,7 @@ App **không tạo tab dữ liệu riêng**. Mỗi đợt kiểm kê ghi thẳng
    - Mỗi lần sửa `Code.gs` phải **Deploy → Manage deployments → Edit → New version** thì URL cũ mới nhận mã mới.
 8. Kiểm tra: mở URL `/exec` trong trình duyệt, phải thấy `{"ok":true,"data":{"service":"stockcheck-btmh",...}}`.
 
-> Bảo mật: "Anyone" chỉ để app gọi được; mọi action (trừ health check) **bắt buộc đúng** `API_TOKEN`. Token chỉ nằm trong Script Properties và trên máy nhân viên (SecureStore), không nằm trong mã nguồn. Có thể đổi token bất kỳ lúc nào bằng cách sửa `API_TOKEN` rồi nhập lại vào app.
+> Bảo mật: "Anyone" chỉ để app gọi được; mọi action (trừ health check) **bắt buộc đúng** `API_TOKEN`. Token nằm trong Script Properties và trong biến môi trường lúc build (`SHEETS_API_TOKEN`). Bản web là file JS công khai nên ai mở được trang đều có thể lấy token từ bundle. Đổi token bằng cách sửa `API_TOKEN`, cập nhật env, rồi build/deploy lại.
 
 ### Giao thức
 
@@ -100,7 +100,7 @@ SHEETS_API_URL=https://script.google.com/macros/s/XXXX/exec
 SHEETS_API_TOKEN=<API_TOKEN trong Script Properties>
 ```
 
-`.env` được đọc qua `app.config.ts` → `expo-constants`. Có thể bỏ trống và nhập trong màn hình đăng nhập (**Cấu hình kết nối**) hoặc tab **Cài đặt**; giá trị nhập tay ưu tiên hơn `.env`, token nhập tay lưu bằng SecureStore. `.env` đã nằm trong `.gitignore`.
+`.env` được đọc qua `app.config.ts` → `expo-constants` lúc build. App dùng thẳng `SHEETS_API_URL` và `SHEETS_API_TOKEN`, không còn ô nhập trên giao diện. `.env` đã nằm trong `.gitignore`. Trên Vercel phải khai báo hai biến này trong Environment Variables rồi deploy lại; đổi env mà không build lại thì bản cũ vẫn giữ giá trị cũ.
 
 ## 5. Chạy trên thiết bị thật
 
@@ -129,7 +129,7 @@ eas build -p ios     --profile preview   # IPA ad-hoc (cần Apple Developer, đ
 eas build -p android --profile production # AAB đưa lên Google Play
 ```
 
-Lưu ý: giá trị trong `app.config.ts → extra` nằm trong gói app, nên chỉ nên đặt token trong bản nội bộ; cách an toàn hơn là để trống và nhập token trong **Cài đặt** trên từng máy.
+Lưu ý: giá trị trong `app.config.ts → extra` nằm trong gói app. Chỉ phát hành bản nội bộ, không đưa token vào repo.
 
 ## 6b. Bản web (không cần cài APK/IPA)
 
@@ -137,12 +137,12 @@ Cùng một mã nguồn chạy được trên trình duyệt điện thoại (Ch
 
 ```bash
 npm run web              # chạy thử trên máy: http://localhost:8081
-npm run web:export       # xuất bản web tĩnh vào thư mục dist/ (KHÔNG nhúng token)
+npm run web:export       # xuất bản web tĩnh vào thư mục dist/ (nhúng URL + token từ .env)
 npm run web:deploy       # xuất bản + đưa lên Expo Hosting (https://<tên>.expo.app)
 ```
 
 - **Bắt buộc HTTPS**: trình duyệt chỉ cho dùng camera trên trang `https://` (hoặc `localhost`). Expo Hosting, Netlify, Cloudflare Pages, Vercel đều có HTTPS sẵn. `dist/` là bản single-page: host khác cần cấu hình mọi đường dẫn trả về `index.html` (ví dụ `npx serve dist -s`).
-- **Token**: bản web là file JS công khai nên `web:export` cố ý bỏ token. Mỗi máy nhập token một lần trong **Cài đặt**, hoặc quản lý mở **Cài đặt → Sao chép link cài đặt cho máy khác** rồi gửi link (dạng `https://.../#setup=...`) cho nhân viên; mở link là có sẵn URL + token. Token lưu trong localStorage của trình duyệt đó. Lộ link = lộ token: đổi `API_TOKEN` trong Script Properties nếu cần thu hồi.
+- **Token**: bản web nhúng `SHEETS_API_URL` và `SHEETS_API_TOKEN` từ env lúc build. Nhân viên mở link là dùng được, không nhập tay. File JS là công khai: chỉ chia sẻ URL nội bộ. Lộ token thì đổi `API_TOKEN` trong Script Properties, cập nhật env, rồi deploy lại.
 - **Dữ liệu offline**: bản ghi, hàng đợi và ảnh chụp nằm trong SQLite của trình duyệt (OPFS), mất mạng vẫn quét/lưu được và tự gửi khi có mạng. Service worker giữ bản app để mở lại khi mất mạng (sau lần mở đầu tiên có mạng). **Xóa dữ liệu trang web / duyệt ẩn danh sẽ mất dữ liệu chưa gửi**; trên iPhone, Safari có thể tự xóa dữ liệu của trang không mở trong ~7 ngày, nên hãy đồng bộ hết hàng đợi trước khi nghỉ.
 - **Quét mã**: dùng BarcodeDetector của trình duyệt (Chrome Android) hoặc bản WebAssembly (Safari), tải từ jsdelivr ở lần quét đầu tiên rồi được lưu lại.
 - **Khác biệt so với app cài đặt**: không rung khi quét; đèn flash và zoom tùy trình duyệt hỗ trợ (Safari iPhone thường không bật được đèn); hộp thoại là hộp thoại trong trang.
@@ -161,12 +161,12 @@ Cân điện tử mẫu (OKS-DJ 523A) hiển thị "TL" = lượng. Đơn vị m
 | Bước | Cách kiểm tra |
 | --- | --- |
 | (a) Khung app | `npx expo start --dev-client`; mở app → màn hình đăng nhập, có 4 tab sau khi vào, đổi giao diện sáng/tối trong Cài đặt. |
-| (b) Apps Script | Mở URL `/exec` thấy JSON `ok:true`. Trong app: Cài đặt → **Lưu và kiểm tra kết nối** → toast "Kết nối thành công". Nhập sai token → báo token không đúng. |
+| (b) Apps Script | Mở URL `/exec` thấy JSON `ok:true`. Trong app: Cài đặt → **Kiểm tra kết nối** → toast "Kết nối thành công". Sai token trong env → báo token không đúng. |
 | (c) Quét | Cấp quyền camera (thử từ chối → có nút mở Cài đặt). Quét mã 1D/QR → rung nhẹ → màn hình tra cứu. Thử nút đèn flash, zoom, nhập tay. Mã có số 0 đầu (ví dụ `0012345`) phải giữ nguyên. |
 | (c2) Đợt & tab | Cài đặt → **Tạo đợt kiểm kê mới** (hoặc **Sửa đợt đang chọn**) → danh sách tab tải từ Sheet → chọn `kiemke1` → Lưu. Màn hình Quét hiện tên tab dưới đợt. |
 | (d) Mã ngoài danh sách | Quét mã không có trong tab → hộp thoại hỏi thêm dòng mới hay bỏ qua → Thêm → form có mã điền sẵn và gợi ý → cân & chụp → dòng mới xuất hiện trong vùng dữ liệu (trên `Tổng cộng`). |
 | (e) Cân & ảnh | Quét mã có trong tab → thấy tên, SL/TL sổ sách → chụp ảnh → nhập trọng lượng (thử `0,0408` với đơn vị lượng, giá trị cực lớn để thấy cảnh báo) → chọn Đạt/Không đạt → Lưu → cột E, F, I, J, K–S của đúng dòng được điền, ô Mã hàng có link ảnh và note người kiểm/thời gian, ảnh nằm trong thư mục Drive `KiemKe_Anh`. Quét lại cùng mã → hộp thoại trùng (ghi đè dòng đã kiểm / kiểm thêm chiếc khác). |
-| (f) Offline | Bật chế độ máy bay → quét và lưu vài bản ghi → tab **Hàng đợi** hiện "chờ gửi". Tắt chế độ máy bay → tự đồng bộ. Thử token sai để thấy mục "Lỗi", sửa token rồi bấm **Thử lại**. Gửi lại cùng bản ghi không tạo dòng trùng. |
+| (f) Offline | Bật chế độ máy bay → quét và lưu vài bản ghi → tab **Hàng đợi** hiện "chờ gửi". Tắt chế độ máy bay → tự đồng bộ. Build với token sai để thấy mục "Lỗi", sửa env, build lại, rồi bấm **Thử lại**. Gửi lại cùng bản ghi không tạo dòng trùng. |
 | (g) Lịch sử & cài đặt | Tab **Lịch sử**: tìm theo mã/tên, mở một bản ghi để sửa hoặc xóa (xóa trên Sheet: dòng có sẵn chỉ bị xóa kết quả, link và note; dòng do app thêm bị xóa trắng), **Cập nhật tổng & kết luận trên Sheet** → dòng `Tổng cộng` có công thức SUM, câu "TỔNG n SẢN PHẨM ĐƯỢC KIỂM ĐẠT…", tên người kiểm được điền vào các dòng `- Ông/Bà:` còn trống. Cài đặt: đổi đơn vị, chất lượng ảnh, dọn ảnh đã tải lên. |
 
 ## 9. Cấu hình có thể chỉnh

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Banner, Button, Card, Field, Screen } from '@/components/ui';
-import { useToast } from '@/components/Toast';
 import { SPACING } from '@/config/theme';
 import { useColors } from '@/hooks/useColors';
 import { sheetsApi } from '@/services/api';
@@ -13,7 +12,6 @@ import { userMessage } from '@/utils/errors';
 
 export default function LoginScreen() {
   const colors = useColors();
-  const toast = useToast();
   const employees = useAuthStore((s) => s.employees);
   const salt = useAuthStore((s) => s.salt);
   const setEmployees = useAuthStore((s) => s.setEmployees);
@@ -28,22 +26,13 @@ export default function LoginScreen() {
   const [loadingList, setLoadingList] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [showConfig, setShowConfig] = useState(false);
-
-  const apiUrl = useSettingsStore((s) => s.apiUrl);
-  const apiToken = useSettingsStore((s) => s.apiToken);
-  const setApiUrl = useSettingsStore((s) => s.setApiUrl);
-  const setApiToken = useSettingsStore((s) => s.setApiToken);
-  const [urlDraft, setUrlDraft] = useState(apiUrl || getApiConfig().url);
-  const [tokenDraft, setTokenDraft] = useState(apiToken);
-  const [testing, setTesting] = useState(false);
 
   const hasEmployees = employees.length > 0;
 
   const refreshEmployees = useCallback(async () => {
     const { url, token } = getApiConfig();
     if (!url || !token) {
-      setListError('Chưa cấu hình kết nối Apps Script.');
+      setListError('Thiếu SHEETS_API_URL hoặc SHEETS_API_TOKEN trong biến môi trường.');
       return;
     }
     setLoadingList(true);
@@ -62,25 +51,6 @@ export default function LoginScreen() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- tải dữ liệu khi mở màn hình
     void refreshEmployees();
   }, [refreshEmployees]);
-
-  const saveConfig = async () => {
-    setApiUrl(urlDraft);
-    await setApiToken(tokenDraft);
-  };
-
-  const testConnection = async () => {
-    setTesting(true);
-    try {
-      await saveConfig();
-      const info = await sheetsApi.ping();
-      toast.show(`Kết nối thành công (v${info.version})`, 'success');
-      await refreshEmployees();
-    } catch (e) {
-      toast.show(userMessage(e), 'error');
-    } finally {
-      setTesting(false);
-    }
-  };
 
   const submit = async () => {
     setError(null);
@@ -198,35 +168,6 @@ export default function LoginScreen() {
         loading={loadingList}
         onPress={refreshEmployees}
       />
-
-      <Button
-        title={showConfig ? 'Ẩn cấu hình kết nối' : 'Cấu hình kết nối Apps Script'}
-        variant="ghost"
-        compact
-        onPress={() => setShowConfig((v) => !v)}
-      />
-      {showConfig ? (
-        <Card>
-          <Field
-            label="URL Web App (kết thúc bằng /exec)"
-            value={urlDraft}
-            onChangeText={setUrlDraft}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
-          <Field
-            label="Token"
-            value={tokenDraft}
-            onChangeText={setTokenDraft}
-            autoCapitalize="none"
-            autoCorrect={false}
-            secureTextEntry
-            placeholder={getApiConfig().token ? 'Đang dùng token từ .env' : ''}
-          />
-          <Button title="Lưu và kiểm tra kết nối" icon="flash-outline" loading={testing} onPress={testConnection} />
-        </Card>
-      ) : null}
     </Screen>
   );
 }

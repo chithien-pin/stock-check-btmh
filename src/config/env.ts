@@ -8,8 +8,8 @@ interface ExtraConfig {
 const extra = (Constants.expoConfig?.extra ?? {}) as ExtraConfig;
 
 /**
- * Giá trị mặc định đọc từ `.env` (qua `app.config.ts` -> `expo-constants`).
- * Người dùng có thể ghi đè trong màn hình Cài đặt.
+ * URL và token Apps Script đọc từ `.env` lúc build
+ * (qua `app.config.ts` -> `expo-constants`). App dùng thẳng các giá trị này.
  */
 export const ENV = {
   sheetsApiUrl: (extra.sheetsApiUrl ?? '').trim(),

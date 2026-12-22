@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useToast } from '@/components/Toast';
-import { AppText, Button, Card, Chip, ChipRow, Field, Screen, SectionTitle, Segmented } from '@/components/ui';
+import { AppText, Button, Card, Chip, ChipRow, Screen, SectionTitle, Segmented } from '@/components/ui';
 import { IMAGE_PRESETS } from '@/config/appConfig';
 import { RADIUS, SPACING } from '@/config/theme';
 import { UNIT_ORDER, UNITS, type WeightUnit } from '@/config/units';
@@ -11,7 +11,6 @@ import { clearLocalImage, listSyncedRecordsWithLocalImage } from '@/db/recordsRe
 import { useColors } from '@/hooks/useColors';
 import { sheetsApi } from '@/services/api';
 import { deleteImageFile } from '@/services/imageService';
-import { buildSetupLink } from '@/services/webPlatform';
 import { useAuthStore } from '@/store/authStore';
 import { selectCurrentSession, useSessionStore } from '@/store/sessionStore';
 import { getApiConfig, useSettingsStore, type ThemeMode } from '@/store/settingsStore';
@@ -36,16 +35,18 @@ export default function SettingsScreen() {
   const currentSession = useSessionStore(selectCurrentSession);
   const setCurrent = useSessionStore((x) => x.setCurrent);
 
-  const [urlDraft, setUrlDraft] = useState(s.apiUrl || getApiConfig().url);
-  const [tokenDraft, setTokenDraft] = useState(s.apiToken);
   const [testing, setTesting] = useState(false);
   const [busy, setBusy] = useState(false);
+  const apiConfig = getApiConfig();
+  const apiReady = Boolean(apiConfig.url && apiConfig.token);
 
   const testConnection = async () => {
     setTesting(true);
     try {
-      s.setApiUrl(urlDraft);
-      await s.setApiToken(tokenDraft);
+      if (!apiReady) {
+        toast.show('Thiếu SHEETS_API_URL hoặc SHEETS_API_TOKEN trong biến môi trường.', 'error');
+        return;
+      }
       const info = await sheetsApi.ping();
       toast.show(`Kết nối thành công (v${info.version})`, 'success');
     } catch (error) {
@@ -99,28 +100,6 @@ export default function SettingsScreen() {
     toast.show(`Đã dọn ${records.length} ảnh`, 'success');
   };
 
-  const copySetupLink = async () => {
-    const { url, token } = getApiConfig();
-    if (!url || !token) {
-      toast.show('Hãy lưu URL và token trước.', 'info');
-      return;
-    }
-    const ok = await confirmAsync(
-      'Tạo link cài đặt?',
-      'Link chứa cả token truy cập Sheet. Chỉ gửi cho nhân viên qua kênh nội bộ (Zalo nhóm kín, email công ty). Ai có link đều ghi được vào Sheet cho tới khi bạn đổi API_TOKEN.',
-      'Sao chép link',
-      'Hủy',
-    );
-    const link = ok ? buildSetupLink(url, token) : null;
-    if (!link) return;
-    try {
-      await globalThis.navigator.clipboard.writeText(link);
-      toast.show('Đã sao chép link cài đặt', 'success');
-    } catch {
-      toast.show('Trình duyệt không cho sao chép tự động.', 'error');
-    }
-  };
-
   const doLogout = async () => {
     const ok = await confirmAsync('Đăng xuất?', 'Dữ liệu chưa đồng bộ vẫn được giữ trên máy.', 'Đăng xuất', 'Hủy');
     if (ok) logout();
@@ -130,32 +109,12 @@ export default function SettingsScreen() {
     <Screen>
       <SectionTitle>Kết nối Google Sheet</SectionTitle>
       <Card>
-        <Field
-          label="URL Web App (kết thúc bằng /exec)"
-          value={urlDraft}
-          onChangeText={setUrlDraft}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-        />
-        <Field
-          label="Token"
-          value={tokenDraft}
-          onChangeText={setTokenDraft}
-          autoCapitalize="none"
-          autoCorrect={false}
-          secureTextEntry
-          placeholder={getApiConfig().token && !tokenDraft ? 'Đang dùng token từ .env' : ''}
-        />
-        <Button title="Lưu và kiểm tra kết nối" icon="flash-outline" loading={testing} onPress={testConnection} />
-        {Platform.OS === 'web' ? (
-          <>
-            <Button title="Sao chép link cài đặt cho máy khác" icon="link-outline" variant="secondary" onPress={copySetupLink} />
-            <AppText variant="caption" muted>
-              Máy khác mở link này là có sẵn URL và token, không phải nhập tay. Token được lưu trong trình duyệt của máy đó.
-            </AppText>
-          </>
-        ) : null}
+        <AppText>
+          {apiReady
+            ? 'URL và token lấy từ biến môi trường lúc build.'
+            : 'Thiếu SHEETS_API_URL hoặc SHEETS_API_TOKEN. Điền vào .env (hoặc Environment Variables trên Vercel) rồi build lại.'}
+        </AppText>
+        <Button title="Kiểm tra kết nối" icon="flash-outline" loading={testing} onPress={testConnection} />
       </Card>
 
       <SectionTitle>Người kiểm kê</SectionTitle>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { getDb } from '@/db/database';
-import { applySetupFromLocation, registerServiceWorker } from '@/services/webPlatform';
+import { registerServiceWorker } from '@/services/webPlatform';
 import { useAuthStore } from '@/store/authStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -24,7 +24,7 @@ export interface AppReadyState {
   error: string | null;
 }
 
-/** Chờ các store được nạp lại từ AsyncStorage, token và cơ sở dữ liệu SQLite. */
+/** Chờ các store được nạp lại từ AsyncStorage và cơ sở dữ liệu SQLite. */
 export function useAppReady(): AppReadyState {
   const settings = useHydrated(useSettingsStore);
   const auth = useHydrated(useAuthStore);
@@ -36,8 +36,7 @@ export function useAppReady(): AppReadyState {
     let cancelled = false;
     (async () => {
       try {
-        await Promise.all([getDb(), useSettingsStore.getState().loadToken()]);
-        await applySetupFromLocation();
+        await getDb();
         registerServiceWorker();
         if (!cancelled) setResourcesReady(true);
       } catch (e) {

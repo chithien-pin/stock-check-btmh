@@ -52,7 +52,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "web:export": "WEB_BUILD=1 expo export --platform web",
+    "web:export": "expo export --platform web",
     "web:deploy": "npm run web:export && npx eas-cli@latest deploy --prod",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",

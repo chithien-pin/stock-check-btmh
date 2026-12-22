@@ -5,18 +5,10 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEFAULT_IMAGE_PRESET, DEFAULTS, type ImageQualityPreset } from '@/config/appConfig';
 import { ENV } from '@/config/env';
 import type { WeightUnit } from '@/config/units';
-import { secureStorage } from '@/services/secureStorage';
-
-const TOKEN_KEY = 'sheets_api_token';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 interface SettingsState {
-  /** URL Apps Script do người dùng nhập; rỗng thì dùng giá trị trong .env. */
-  apiUrl: string;
-  /** Token do người dùng nhập (SecureStore trên điện thoại, localStorage trên web; không persist qua AsyncStorage). */
-  apiToken: string;
-  tokenLoaded: boolean;
   inspectorName: string;
   defaultUnit: WeightUnit;
   /** Đơn vị hiển thị trên cân điện tử, dùng khi OCR không nhận ra đơn vị. */
@@ -27,9 +19,6 @@ interface SettingsState {
   imagePreset: ImageQualityPreset['key'];
   themeMode: ThemeMode;
 
-  setApiUrl: (url: string) => void;
-  setApiToken: (token: string) => Promise<void>;
-  loadToken: () => Promise<void>;
   setInspectorName: (name: string) => void;
   setDefaultUnit: (unit: WeightUnit) => void;
   setScaleDisplayUnit: (unit: WeightUnit) => void;
@@ -42,9 +31,6 @@ interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
-      apiUrl: '',
-      apiToken: '',
-      tokenLoaded: false,
       inspectorName: '',
       defaultUnit: DEFAULTS.unit,
       scaleDisplayUnit: DEFAULTS.scaleDisplayUnit,
@@ -53,22 +39,6 @@ export const useSettingsStore = create<SettingsState>()(
       imagePreset: DEFAULT_IMAGE_PRESET,
       themeMode: 'system',
 
-      setApiUrl: (url) => set({ apiUrl: url.trim() }),
-      setApiToken: async (token) => {
-        const trimmed = token.trim();
-        set({ apiToken: trimmed });
-        if (trimmed) await secureStorage.setItem(TOKEN_KEY, trimmed);
-        else await secureStorage.removeItem(TOKEN_KEY);
-      },
-      loadToken: async () => {
-        if (get().tokenLoaded) return;
-        try {
-          const token = await secureStorage.getItem(TOKEN_KEY);
-          set({ apiToken: token ?? '', tokenLoaded: true });
-        } catch {
-          set({ tokenLoaded: true });
-        }
-      },
       setInspectorName: (name) => set({ inspectorName: name.trim() }),
       setDefaultUnit: (unit) => set({ defaultUnit: unit }),
       setScaleDisplayUnit: (unit) => set({ scaleDisplayUnit: unit }),
@@ -85,7 +55,6 @@ export const useSettingsStore = create<SettingsState>()(
       name: 'settings-v1',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
-        apiUrl: state.apiUrl,
         inspectorName: state.inspectorName,
         defaultUnit: state.defaultUnit,
         scaleDisplayUnit: state.scaleDisplayUnit,
@@ -103,11 +72,10 @@ export interface ApiConfig {
   token: string;
 }
 
-/** Cấu hình hiệu lực: giá trị người dùng nhập ưu tiên hơn `.env`. */
+/** Cấu hình Apps Script lấy từ biến môi trường lúc build. */
 export function getApiConfig(): ApiConfig {
-  const state = useSettingsStore.getState();
   return {
-    url: state.apiUrl || ENV.sheetsApiUrl,
-    token: state.apiToken || ENV.sheetsApiToken,
+    url: ENV.sheetsApiUrl,
+    token: ENV.sheetsApiToken,
   };
 }
