@@ -3,6 +3,7 @@ import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 
+import { GoogleLogo } from '@/components/GoogleLogo';
 import { Button } from '@/components/ui';
 import { ENV } from '@/config/env';
 import { sheetsApi } from '@/services/api';
@@ -91,7 +92,7 @@ export function GoogleLoginButton({
   return (
     <Button
       title="Đăng nhập bằng Google"
-      icon="logo-google"
+      leading={<GoogleLogo />}
       variant="secondary"
       loading={busy}
       disabled={disabled || !request}

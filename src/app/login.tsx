@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { GoogleLoginButton } from '@/components/GoogleLoginButton';
+import { GoogleLogo } from '@/components/GoogleLogo';
 import { AppText, Banner, Button, Field, LargeTitle, ListGroup, ListRow, Screen } from '@/components/ui';
 import { isGoogleLoginConfigured } from '@/config/env';
 import { sheetsApi } from '@/services/api';
@@ -97,7 +98,7 @@ export default function LoginScreen() {
       {googleReady ? (
         <GoogleLoginButton disabled={busy} onError={onGoogleError} />
       ) : (
-        <Banner tone="info" icon="logo-google">
+        <Banner tone="info" leading={<GoogleLogo />}>
           Chưa cấu hình GOOGLE_WEB_CLIENT_ID. Vẫn đăng nhập được bằng tên và PIN.
         </Banner>
       )}

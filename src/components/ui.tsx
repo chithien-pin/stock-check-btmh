@@ -276,11 +276,13 @@ function toneColors(colors: ReturnType<typeof useColors>, tone: Tone) {
 export function Banner({
   tone = 'info',
   icon,
+  leading,
   children,
   style,
 }: {
   tone?: Tone;
   icon?: IconName;
+  leading?: ReactNode;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -288,7 +290,8 @@ export function Banner({
   const { bg, fg } = toneColors(colors, tone);
   return (
     <View style={[styles.banner, { backgroundColor: bg }, style]}>
-      {icon ? <Ionicons name={icon} size={20} color={fg} style={styles.bannerIcon} /> : null}
+      {leading ? <View style={styles.bannerIcon}>{leading}</View> : null}
+      {!leading && icon ? <Ionicons name={icon} size={20} color={fg} style={styles.bannerIcon} /> : null}
       <View style={styles.flex}>
         {typeof children === 'string' ? (
           <Text style={[textStyles.body, fontFamily, { color: fg }]}>{children}</Text>
@@ -319,6 +322,7 @@ interface ButtonProps {
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   icon?: IconName;
+  leading?: ReactNode;
   loading?: boolean;
   disabled?: boolean;
   compact?: boolean;
@@ -331,6 +335,7 @@ export function Button({
   onPress,
   variant = 'primary',
   icon,
+  leading,
   loading,
   disabled,
   compact,
@@ -363,7 +368,10 @@ export function Button({
         <ActivityIndicator color={palette.fg} />
       ) : (
         <>
-          {icon ? <Ionicons name={icon} size={compact ? 18 : 20} color={palette.fg} style={styles.buttonIcon} /> : null}
+          {leading ? <View style={styles.buttonIcon}>{leading}</View> : null}
+          {!leading && icon ? (
+            <Ionicons name={icon} size={compact ? 18 : 20} color={palette.fg} style={styles.buttonIcon} />
+          ) : null}
           <Text style={[styles.buttonText, compact && styles.buttonTextCompact, fontFamily, { color: palette.fg }]}>
             {title}
           </Text>
