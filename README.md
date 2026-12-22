@@ -152,7 +152,11 @@ Cùng một mã nguồn chạy được trên trình duyệt điện thoại (Ch
 npm run web              # chạy thử trên máy: http://localhost:8081
 npm run web:export       # xuất bản web tĩnh vào thư mục dist/ (nhúng URL + token từ .env)
 npm run web:deploy       # xuất bản + đưa lên Expo Hosting (https://<tên>.expo.app)
+npm run hooks:install    # cài hook: mỗi lần commit sẽ tự chạy web:export
 ```
+
+Sau `npm install`, hook pre-commit được cài sẵn. Mỗi `git commit` sẽ build web vào `dist/`; build lỗi thì commit bị hủy. `dist/` không đưa lên git. Bỏ qua một lần: `SKIP_WEB_BUILD=1 git commit ...`.
+
 
 - **Bắt buộc HTTPS**: trình duyệt chỉ cho dùng camera trên trang `https://` (hoặc `localhost`). Expo Hosting, Netlify, Cloudflare Pages, Vercel đều có HTTPS sẵn. `dist/` là bản single-page: host khác cần cấu hình mọi đường dẫn trả về `index.html` (ví dụ `npx serve dist -s`).
 - **Token**: bản web nhúng `SHEETS_API_URL` và `SHEETS_API_TOKEN` từ env lúc build. Nhân viên mở link là dùng được, không nhập tay. File JS là công khai: chỉ chia sẻ URL nội bộ. Lộ token thì đổi `API_TOKEN` trong Script Properties, cập nhật env, rồi deploy lại.
